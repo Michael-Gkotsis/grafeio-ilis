@@ -23,12 +23,13 @@ describe('noWeaponWarn', () => {
     const s = withWeapons(fakeState(12), []);
     expect(noWeaponWarn(s, 5, armed(s))).toBeNull();
   });
-  it('άοπλη υπηρεσία ή άοπλη θέση ή Λ/Υ: καμία προειδοποίηση', () => {
+  it('άοπλη υπηρεσία ή άοπλη θέση ή άοπλος Λ/Υ: καμία προειδοποίηση', () => {
     const s = withWeapons(fakeState(12), [1]);
     const unarmed = postsOf(s.settings).find((x) => !x.armed && x.kind !== 'ly')!;
     expect(noWeaponWarn(s, 5, unarmed)).toBeNull();
     expect(noWeaponWarn(s, 5, { ...armed(s), armed: false, unarmed: true })).toBeNull();
-    expect(noWeaponWarn(s, 5, { ...armed(s), kind: 'ly' })).toBeNull();
+    expect(noWeaponWarn(s, 5, { ...unarmed, kind: 'ly' })).toBeNull();
+    expect(noWeaponWarn(s, 5, { ...armed(s), kind: 'ly' })).not.toBeNull();   // an armed Λ/Υ counts as armed
   });
 });
 

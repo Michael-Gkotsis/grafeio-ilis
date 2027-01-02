@@ -25,7 +25,7 @@ describe('δικά σου έντυπα υπηρεσιών', () => {
     expect(phaseName(s.settings, id)).toBe('ΑΣΚΗΣΗ');
     expect(phaseBase(s.settings, id)).toBe('spen');
     expect(phaseList(s.settings).map(x => x.name)).toEqual(['ΣΒΕΝ', 'ΣΠΕΝ', 'ΑΣΚΗΣΗ']);
-    expect(blocksOf(s.settings, id).map(b => b.id)).toEqual(s.settings.blocksSpen.map(b => b.id));
+    expect(blocksOf(s.settings, id).map(b => b.id)).toEqual(blocksOf(s.settings, 'spen').map(b => b.id));
     expect(blocksOf(s.settings, id).flatMap(b => b.posts.map(p => p.code))).toEqual(s.settings.blocksSpen.flatMap(b => b.posts.map(p => p.code)));
     expect(codeErrors(s.settings)).toEqual([]);
     expect(() => run(s, { t: 'addPhase', name: 'ασκηση', from: 'sven' })).toThrow(/Υπάρχει ήδη/);
@@ -111,7 +111,7 @@ describe('δικά σου έντυπα υπηρεσιών', () => {
     expect(blocksOf(fixed, id).flatMap(b => b.posts.map(p => p.code))).toEqual(s.settings.blocksSpen.flatMap(b => b.posts.map(p => p.code)));
     // έντυπο που δεν υπάρχει πια: όπως η ΣΒΕΝ
     const lost = { ...s.settings, phase: 'fgone' };
-    expect(blocksOf(lost)).toBe(s.settings.blocks);
+    expect(blocksOf(lost)).toBe(blocksOf({ ...s.settings, phase: 'sven' }));
     expect(phaseBase(lost)).toBe('sven');
     expect(() => run({ ...s, settings: lost }, { t: 'setPhase', phase: 'fother' })).toThrow();
   });

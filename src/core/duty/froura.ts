@@ -10,6 +10,7 @@
 // Why: shared by the export (main) and the preview (UI), so that both write exactly the same.
 // Covering tests: test/service-edit.test.ts, test/shifts.test.ts, test/active-service.test.ts,
 //   test/origin.test.ts.
+import { lyKeys } from './lySeats';
 import { norm } from '../lib/text';
 import type { ISODate } from '../lib/dates';
 import { TYPES, type Status } from '../model/status';
@@ -137,7 +138,7 @@ export function frouraLayout(
   const extra: FrouraLayout['extra'] = [];
   const posts = postsOn(s.settings, date);
   for (const x of posts) {
-    if (x.k === 'ly' || x.k === 'dy') continue;
+    if (x.kind === 'ly') continue; // Λ/Υ and Δ/Υ have a line of their own
     const person = g[x.k] ? pm.get(g[x.k]) : undefined;
     // pair (Michael, 4/11): person β is written in the cell of α, one under the other
     const at =
@@ -165,8 +166,9 @@ export function frouraLayout(
       slots: x.slots,
     });
   }
+  const organs = new Set([...lyKeys(s.settings, 'ly'), ...lyKeys(s.settings, 'dy')]);
   const foreign = Object.keys(g).filter(
-    (k) => k !== 'ly' && k !== 'dy' && !posts.some((x) => x.k === k) && pm.get(g[k]),
+    (k) => !organs.has(k) && !posts.some((x) => x.k === k) && pm.get(g[k]),
   );
   return { cells, extra, foreign };
 }

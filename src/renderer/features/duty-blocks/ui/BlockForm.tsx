@@ -13,10 +13,13 @@ import { Alert, GoLink, RangeField, Select, type ValueEvent } from '../../../sha
 import { dutyShows } from '../../../shared/lib/dutyShows';
 import { tipProps } from '../../../shared/lib/fieldTips';
 import { useStore } from '../../../shared/model';
-import { armsTitle } from '../model/steps';
+import { armsTitle, h24Label } from '../model/steps';
+import { isFullDay } from '../model/view';
+import { FULL_DAY } from '../../../../core/model/shifts';
 import type { BlockFormState } from '../model/useBlockForm';
 import { WhoField } from './WhoField';
 import { EssoShareField } from './EssoShareField';
+import { WithPostField } from './WithPostField';
 import { MixField } from './MixField';
 import { NeedField } from './NeedField';
 import { FormSec } from './FormSec';
@@ -223,6 +226,20 @@ export function fixedHours({ b, f, set, nums, labels }: BlockFormState, id: stri
   );
 }
 
+/**
+ * «24ωρη από την ώρα αλλαγής (13:00–13:00)»: the hours Λ/Υ and Δ/Υ are stored with (`FULL_DAY`, and so their copies). Only a
+ * service that has them gets the choice, so the other forms stay as they are; picking it writes the same stored text.
+ */
+function fullDayChoice({ b, f, set, start }: BlockFormState) {
+  if (!b || (b.kind !== 'ly' && !b.posts.some((p) => p.hrs === FULL_DAY))) return undefined;
+  return {
+    on: isFullDay(f),
+    label: h24Label(start),
+    help: 'Ακολουθεί την ώρα αλλαγής. Την αλλάζεις στους Κανόνες › Ώρες.',
+    pick: () => set({ mode: 'fixed', hrs: Array.from({ length: f.nums }, () => FULL_DAY) }),
+  };
+}
+
 /** The user's own ΗΚΑΙ columns of one group as options (Michael 17/11), tagged so they are not mistaken for the base ones. */
 const ownOptions = (own: HkColDef[], grp: 'kol' | 'abs') =>
   own
@@ -304,8 +321,7 @@ export interface BlockFormProps {
 
 /**
  * The fields of one service in five sections (main #531, Michael 3/12), one open at a time, under «Με μια ματιά»:
- * Βασικά · Ώρες · Όπλο · Πότε ισχύει (edit only) · ΗΚΑΙ και κωδικοί. Both dialogs open on «Βασικά». The Λ/Υ and Δ/Υ
- * blocks (kind `ly`) only show their codes.
+ * Βασικά · Ώρες · Όπλο · Πότε ισχύει (edit only) · ΗΚΑΙ και κωδικοί. Both dialogs open on «Βασικά».
  */
 export function BlockForm({ form, id }: BlockFormProps) {
   const { b, f, set, labels, rotB, start, shown, own, errs } = form;
@@ -313,7 +329,6 @@ export function BlockForm({ form, id }: BlockFormProps) {
   const { state } = useStore();
   const shows = dutyShows(state.settings);
   const codes = codesField(form);
-  if (b?.kind === 'ly') return codes;
   const info = shapeInfo(b, f);
   const g = glanceOf(f, b, shown, own, shows, state.ownFields);
   const bad = badSections(f, errs);
@@ -333,6 +348,7 @@ export function BlockForm({ form, id }: BlockFormProps) {
         {shapePreview(form, info)}
         {boxHints(form, info)}
         {(shows.cadre || b?.who === 'cadre') && <WhoField form={form} id={id} />}
+        <WithPostField form={form} />
         <EssoShareField form={form} />
         {activeRow(form)}
       </FormSec>
@@ -340,13 +356,14 @@ export function BlockForm({ form, id }: BlockFormProps) {
         <HoursField
           id={id}
           mode={f.mode}
-          setMode={(mode: HoursMode) => set({ mode })}
+          setMode={(mode: HoursMode) => set(mode === 'fixed' && isFullDay(f) ? { mode, hrs: [''] } : { mode })}
           sh={f.sh}
           setSh={(sh: ShiftForm) => set({ sh })}
           labels={labels}
           rot={rotB}
           start={start}
           fixed={fixedHours(form, id)}
+          h24={fullDayChoice(form)}
         />
       </FormSec>
       <FormSec {...part('arms', 3, armsTitle(shows.weapons), g.need ? g.arms + ' · ' + g.need : g.arms)}>

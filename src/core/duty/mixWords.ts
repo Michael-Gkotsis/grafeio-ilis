@@ -19,8 +19,8 @@ export const LOOSE_TIP =
 export const STRICT_TIP =
   'Αυστηρά: οι άοπλες θέσεις γεμίζουν πρώτα με άοπλους. Ένοπλος μπαίνει μόνο αν δεν υπάρχει ελεύθερος άοπλος, με προειδοποίηση.';
 
-/** PD.1 counts the two flags only in an armed duty of soldiers that is not the Λ/Υ block. */
-const counts = (b: MixBlock): boolean => !!b.armed && b.kind !== 'ly' && b.who !== 'cadre';
+/** PD.1 counts the two flags only in an armed duty of soldiers. */
+const counts = (b: MixBlock): boolean => !!b.armed && b.who !== 'cadre';
 
 /** «Αυστηρά άοπλη» (main #527): only an unarmed duty of soldiers; a stale `only` of an armed duty means nothing. */
 export const strictUnarmed = (b: MixBlock): boolean => b.only === 'unarmed' && !b.armed && b.who !== 'cadre';

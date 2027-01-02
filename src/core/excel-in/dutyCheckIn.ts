@@ -9,6 +9,7 @@
 //   the same code for the preview and for the command, so exactly what was shown passes.
 // Covering tests: test/duties-import.test.ts, test/duty-columns.test.ts, test/hold-duties.test.ts,
 //   test/sources.test.ts, test/levels-company-papers.test.ts.
+import { lyKeys } from '../duty/lySeats';
 import type { ISODate } from '../lib/dates';
 import { normGreek } from '../lib/text';
 import { KIND_NAME, type DutyKind } from '../model/duty';
@@ -19,7 +20,7 @@ import { readDuties } from '../duty/dutyCodes';
 import { withUnit } from './dutyUnit';
 import { isUnit } from '../model/mode';
 import type { RawSheet } from './roster';
-import { postBy } from '../duty/posts';
+import { postBy, postsOn } from '../duty/posts';
 import { dayGuards } from '../duty/liveGuards';
 import { aboveText } from '../duty/fromAbove';
 import { seatMap } from '../duty/indexes';
@@ -82,6 +83,17 @@ const secondSeat = (s: AppState, cells: DutyCell[], seats: string[], taken: Set<
   !taken.has(e.k) &&
   isUnit(s.settings) &&
   cells.filter((c) => c.pid === e.pid).length > 1;
+/** The seats of the service that the code of a cell names: «ΛΥ» / «ΔΥ» is any seat of Λ/Υ or Δ/Υ. */
+const seatsOfCode = (s: AppState, k: string): string[] => (k === 'ly' || k === 'dy' ? lyKeys(s.settings, k) : [k]);
+/** A cell «ΛΥ» / «ΔΥ» on a day when the first seat is not in force (a new version) means the seat that is. */
+function onDayCell(s: AppState, d: ISODate, e: DutyCell): DutyCell {
+  if (e.k !== 'ly' && e.k !== 'dy') return e;
+  const posts = postsOn(s.settings, d);
+  if (posts.some((x) => x.k === e.k)) return e;
+  const keys = new Set(seatsOfCode(s, e.k));
+  const now = posts.find((x) => keys.has(x.k));
+  return now ? { ...e, k: now.k } : e;
+}
 /**
  * Merges the cells of one day into the day of the app. The app is kept: what the Excel has and the app lacks comes in
  * (in its seat if it is free, otherwise without a seat); where they differ, the app's stays. The preview and the
@@ -99,6 +111,7 @@ export function mergeDuties(s: AppState, d: ISODate, cells: DutyCell[], seen?: S
     differ: [],
     gone: [],
   };
+  cells = cells.map((e) => onDayCell(s, d, e));
   // the same seat code on two people: the day does not pass until it is corrected in the Excel
   const n = new Map<string, DutyCell[]>();
   for (const e of cells) if (e.k) n.set(e.k, [...(n.get(e.k) || []), e]);
@@ -120,12 +133,12 @@ export function mergeDuties(s: AppState, d: ISODate, cells: DutyCell[], seen?: S
     }
     if (seats.length || sl.length) {
       const same = e.k
-        ? seats.includes(e.k) || (!seats.length && sl.some((x) => x.kind === e.kind))
+        ? seatsOfCode(s, e.k).some((k) => seats.includes(k)) || (!seats.length && sl.some((x) => x.kind === e.kind))
         : seats.some((x) => postBy(s, x)?.kind === e.kind) || sl.some((x) => x.kind === e.kind);
       // the app has him without a seat and the Excel says the seat (free): he takes the seat. A duty from above (L4.6,
       // `x`) never moves into a company seat: the unit owns it, so a cell that matches only it is simply the same.
       const plainLog = sl.some((x) => !x.x && x.kind === e.kind);
-      if (same && e.k && !seats.includes(e.k) && !taken.has(e.k) && plainLog) {
+      if (same && e.k && !seatsOfCode(s, e.k).some((k) => seats.includes(k)) && !taken.has(e.k) && plainLog) {
         out.day.seats[e.k] = e.pid;
         taken.add(e.k);
         const i = out.day.seatless.findIndex((x) => x.pid === e.pid && x.kind === e.kind && !x.x);

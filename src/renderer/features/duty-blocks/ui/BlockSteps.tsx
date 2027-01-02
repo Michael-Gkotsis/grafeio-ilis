@@ -24,6 +24,7 @@ import {
   type StepKey,
   type WhenPick,
 } from '../model/steps';
+import { isFullDay } from '../model/view';
 import type { ISODate } from '../../../../shared/dates';
 import type { BlockFormState } from '../model/useBlockForm';
 import type { PlaceState } from '../model/usePlace';
@@ -146,9 +147,11 @@ export function BlockSteps({
         <HoursField
           id={id}
           mode={f.mode}
-          setMode={(mode: HoursMode) => set(mode === 'fixed' && isH24(f, start) ? { mode, hrs: [''] } : { mode })}
+          setMode={(mode: HoursMode) =>
+            set(mode === 'fixed' && (isH24(f, start) || isFullDay(f)) ? { mode, hrs: [''] } : { mode })
+          }
           h24={{
-            on: isH24(f, start),
+            on: isH24(f, start) || isFullDay(f), // a copy of Λ/Υ brings the stored whole day
             label: h24Label(start),
             help: h24Help(start),
             pick: () => set({ mode: 'fixed', hrs: [h24Range(start)] }),

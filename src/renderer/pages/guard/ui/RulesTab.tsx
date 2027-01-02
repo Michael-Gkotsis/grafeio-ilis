@@ -284,7 +284,8 @@ function elseSection(d: RulesModel, onTab: (tab: string) => void, onFixed: () =>
         {item(
           'Πόστα',
           <span>
-            {ppl(info.post)}, μόνο με το χέρι (ούτε Λ/Υ-Δ/Υ) <GoLink view="people">Στρατιώτες</GoLink>
+            {ppl(info.post)}, μόνο με το χέρι, εκτός αν η υπηρεσία τους δέχεται{' '}
+            <GoLink view="people">Στρατιώτες</GoLink>
           </span>,
         )}
         {item(

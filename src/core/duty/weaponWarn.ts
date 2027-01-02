@@ -28,14 +28,14 @@ function usesWeaponNumbers(people: Person[]): boolean {
 }
 
 /**
- * Warning for a soldier in an armed seat (not a seat marked `unarmed`, not Λ/Υ-Δ/Υ, not a duty with one weapon of the
+ * Warning for a soldier in an armed seat (not a seat marked `unarmed`, not a duty with one weapon of the
  * post) when his `Person.weapon` is empty. Silent when nobody in strength has a number.
  * @returns the text, or `null` when there is nothing to say
  * @decision Michael 6/12: warning only.
  * @see test/weapon-warn.test.ts
  */
 export function noWeaponWarn(s: AppState, pid: number, post?: Post | null): string | null {
-  if (!post || !post.armed || post.kind === 'ly') return null;
+  if (!post || !post.armed) return null;
   const p = personMap(s.people).get(pid);
   if (!p || p.weapon?.trim() || !usesWeaponNumbers(s.people)) return null;
   const b = allBlocks(s.settings).find((x) => x.id === post.block);

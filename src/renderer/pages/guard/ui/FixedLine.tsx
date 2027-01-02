@@ -14,7 +14,7 @@ export interface FixedLineProps {
   onEdit: () => void;
   /** The posts of the service. */
   posts: Post[];
-  /** The Λ/Υ-Δ/Υ service: every post is listed, set or not. */
+  /** Λ/Υ or Δ/Υ: every post is listed, set or not. */
   ly?: boolean;
 }
 

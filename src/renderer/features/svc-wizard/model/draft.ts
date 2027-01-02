@@ -65,9 +65,8 @@ export function targetOf(c: SetChoice): Phase {
   return c.from;
 }
 
-/** The services of a set a person sees: not deleted, not the permanent Λ/Υ-Δ/Υ, not closed. */
-export const countOf = (st: Settings, ph: Phase): number =>
-  blocksOf(st, ph).filter((b) => !b.gone && b.kind !== 'ly' && !b.hidden).length;
+/** The services of a set a person sees: not deleted, not closed. */
+export const countOf = (st: Settings, ph: Phase): number => blocksOf(st, ph).filter((b) => !b.gone && !b.hidden).length;
 
 /** The words of the name of the set after the typing (capitals, no «ΦΡΟΥΡΑ »), or `''` when the name is not good yet. */
 export function setNameOf(st: Settings, c: SetChoice): string {

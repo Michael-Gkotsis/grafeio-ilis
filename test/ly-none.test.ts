@@ -31,15 +31,15 @@ const lyEverywhere = (s: AppState) => [
 ];
 
 describe('Λ/Υ – Δ/Υ στο «Ποιος κάνει τι»', () => {
-  it('υπάρχει στήλη «ly» και η προεπιλογή: Ι4 (Όχι παντού) δεν μπαίνει, οι άλλοι ναι', () => {
+  it('υπάρχει στήλη «ly1» και η προεπιλογή: Ι4 (Όχι παντού) δεν μπαίνει, οι άλλοι ναι', () => {
     let s = fakeState(12);
-    const ly = capCols(s.settings).find((c) => c.key === 'ly')!;
+    const ly = capCols(s.settings).find((c) => c.key === 'ly1')!;
     expect(ly).toBeTruthy();
     const post = lyEverywhere(s)[0];
     expect(post).toBeTruthy();
     expect(capBlock(s, D, 2, post)).toBeNull();
     s = i4Nowhere(s);
-    expect(capBlock(s, D, 2, post)).toContain('Δεν κάνει Λ/Υ – Δ/Υ');
+    expect(capBlock(s, D, 2, post)).toContain('Δεν κάνει Λ/Υ');
     expect(capCell(s, s.people[1], ly)).toMatchObject({ on: false });
     // the unarmed Ι3 ΑΟΠΛΟ still does some duties: he does Λ/Υ
     s = withSi(s, 3, 'Ι3 ΑΟΠΛΟ');
@@ -51,7 +51,7 @@ describe('Λ/Υ – Δ/Υ στο «Ποιος κάνει τι»', () => {
     let s = fakeState(12);
     const post = lyEverywhere(s)[0];
     s = run(s, { t: 'setCap', pid: 3, key: 'ly', v: 'off' } as Command);
-    expect(capBlock(s, D, 3, post)).toContain('Δεν κάνει Λ/Υ – Δ/Υ');
+    expect(capBlock(s, D, 3, post)).toContain('Δεν κάνει Λ/Υ');
     s = run(s, { t: 'setCap', pid: 3, key: 'ly', v: 'clear' } as Command);
     expect(capBlock(s, D, 3, post)).toBeNull();
     s = run(i4Nowhere(s), { t: 'setCap', pid: 2, key: 'ly', v: 'on' } as Command);

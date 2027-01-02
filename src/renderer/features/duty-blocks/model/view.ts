@@ -7,6 +7,7 @@
 // Covering test: test/duty-blocks-view.test.ts, test/ux-names.test.ts, test/screens-dialogs-forms.test.ts.
 import { dm, dow, type ISODate } from '../../../../shared/dates';
 import { capsOrd } from '../../../../core/lib/text';
+import { FULL_DAY } from '../../../../core/model/shifts';
 import { readNeed } from '../../../../core/duty/needRule';
 import type { OwnCond } from '../../../../core/model/reportTypes';
 import { normTime } from '../../../../shared/hours';
@@ -67,6 +68,8 @@ export interface BlockF {
   code: string;
   /** The post keys that are unarmed seats of an armed duty (main #431, `PostDef.unarmed`). */
   unarmed: string[];
+  /** «Μπαίνουν αυτόματα και όσοι έχουν πόστο»: a question of Λ/Υ and Δ/Υ only (`BlockDef.withPost`). */
+  withPost: boolean;
   /** «Πότε ισχύει» (Michael 1/12, main #433): always, or from/to (yyyy-mm-dd, '' = open). */
   when: 'always' | 'dates';
   from: string;
@@ -80,6 +83,10 @@ export interface BlockF {
 }
 
 const real = (h?: string) => (h && h !== 'ημέρα' ? h : '');
+
+/** Is the form on «the whole duty day» of Λ/Υ and Δ/Υ (`FULL_DAY`)? */
+export const isFullDay = (f: BlockF): boolean =>
+  f.mode === 'fixed' && Array.from({ length: f.nums }, (_, i) => f.hrs[i] ?? f.hrs[0]).every((h) => h === FULL_DAY);
 
 /** A count typed in «Νούμερα» or «Άτομα»: a whole number from 1 to `max` (empty or text gives 1). */
 export const clampCount = (v: number, max: number) => Math.max(1, Math.min(max, Math.floor(v) || 1));
@@ -104,6 +111,7 @@ export function initialForm(b: BlockDef | undefined, lists?: UserLists, today = 
       only: false,
       loose: false,
       essoShare: false,
+      withPost: false,
       need: [],
       needLoose: false,
       weapon: 'own',
@@ -137,7 +145,8 @@ export function initialForm(b: BlockDef | undefined, lists?: UserLists, today = 
     armed: b.armed,
     only: b.who !== 'cadre' && (b.armed ? !!b.unarmedStrict && b.posts.some((p) => p.unarmed) : b.only === 'unarmed'),
     loose: b.armed && b.who !== 'cadre' && !!b.armLoose,
-    essoShare: b.who !== 'cadre' && b.kind !== 'ly' && !!b.essoShare,
+    essoShare: b.who !== 'cadre' && !!b.essoShare,
+    withPost: !!b.withPost,
     need: readNeed(b.need)?.list ?? [],
     needLoose: !!b.need?.loose,
     weapon: b.armWeapon === 'post' ? 'post' : 'own',
@@ -300,6 +309,7 @@ export function blockCommand(
     only: onlyCmd(f),
     armLoose: looseCmd(f),
     essoShare: shareCmd(f),
+    ...(b.kind === 'ly' ? { withPost: f.withPost && f.who !== 'cadre' ? (true as const) : null } : {}),
     unarmedStrict: strictSeatsCmd(f),
     armWeapon: f.weapon,
     hkCol: f.hkCol,

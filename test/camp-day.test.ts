@@ -118,9 +118,9 @@ describe('the counts', () => {
   it('list the services and cadre duties that no plan has a place for', () => {
     const s = state();
     const d = campDay(s, plan(...items), DAY);
-    expect(d.noPlace.map((c) => c.id)).toEqual(['ly', 'th2', 'mg', 'aydm']);
+    expect(d.noPlace.map((c) => c.id)).toEqual(['ly1', 'dy1', 'th2', 'mg', 'aydm']);
     const other: CampPlan = { ...plan(place('c', [svc('mg'), { t: 'cadre', id: 'aydm', name: '' }])), id: 'p2' };
-    expect(campDay(s, plan(...items), DAY, [plan(...items), other]).noPlace.map((c) => c.id)).toEqual(['ly', 'th2']);
+    expect(campDay(s, plan(...items), DAY, [plan(...items), other]).noPlace.map((c) => c.id)).toEqual(['ly1', 'dy1', 'th2']);
     expect(d.cadre.map((c) => c.service)).toEqual(['ΑΥΔΜ']);
   });
 });

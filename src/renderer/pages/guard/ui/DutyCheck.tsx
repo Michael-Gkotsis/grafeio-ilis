@@ -45,7 +45,7 @@ export interface DutyCheckProps {
 type Check = DutyCheckModel & { m: DutyMonth; mon: string };
 
 const GRID_NOTE =
-  'Γκρι στήλες: ΣΚ και αργίες, από το ημερολόγιο. Θ θαλαμοφύλακας · Μ μαγειρεία · ΛΥ Λ/Υ-Δ/Υ. ' +
+  'Γκρι στήλες: ΣΚ και αργίες, από το ημερολόγιο. Θ θαλαμοφύλακας · Μ μαγειρεία · ΛΥ Λ/Υ · ΔΥ Δ/Υ. ' +
   'Πλάγια γκρι: ο λόγος απουσίας (Κ.Α, ΑΝ.ΑΔ, Ε.Υ…), όπως στο Excel.';
 
 // Header button that sorts by its column (click again: reversed).

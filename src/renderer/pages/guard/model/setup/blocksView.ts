@@ -9,6 +9,7 @@
 import { needText } from '../../../../../core/duty/needRule';
 import type { OwnField } from '../../../../../core/model/ownField';
 import { addDays, dmy, type ISODate } from '../../../../../shared/dates';
+import { FULL_DAY } from '../../../../../core/model/shifts';
 import { unarmedSeatsBadge, weaponBadge } from '../../../../../core/duty/mixWords';
 import { blockShape, phaseList, type BlockDef, type Phase, type Settings } from '../../../../../shared/domain';
 
@@ -18,8 +19,9 @@ export function currentPhase(settings: Settings, pick: Phase) {
   return phases.find((x) => x.id === pick) || phases[0];
 }
 
-/** The posts the row counts (the hidden ones are not shown). */
-export const shownPosts = (b: BlockDef): BlockDef['posts'] => b.posts.filter((x) => !x.hidden);
+/** The posts the row counts (the hidden ones are not shown; the first seat of a closed Λ/Υ or Δ/Υ still is). */
+export const shownPosts = (b: BlockDef): BlockDef['posts'] =>
+  b.posts.filter((x) => !x.hidden || (b.kind === 'ly' && x === b.posts[0]));
 
 /** «θέση» or «θέσεις» for the count. */
 export const postsWord = (n: number): string => (n === 1 ? 'θέση' : 'θέσεις');
@@ -37,69 +39,38 @@ export const strictWord = (b: BlockDef): boolean => b.only === 'unarmed' && !b.a
 /** The codes of the shown posts; «?» for a post without one. */
 export const codesText = (ps: BlockDef['posts']): string => ps.map((x) => x.code || '?').join(', ');
 
-/** Whether the service is a Λ/Υ or Δ/Υ block, which is always active (the ΗΚΑΙ needs them). */
-export const isLy = (b: BlockDef): boolean => b.kind === 'ly';
+/** The tooltip of the «Ενεργή» checkbox. */
+export const activeTip = (b: BlockDef): string =>
+  b.hidden
+    ? 'Ανενεργή: δεν μπαίνει στις θέσεις, στην αυτόματη συμπλήρωση και στο έντυπο. Οι υπηρεσίες που έγιναν ' +
+      'μένουν στον έλεγχο υπηρεσιών. Τσέκαρε για να ξαναμπεί.'
+    : 'Ξετσέκαρε για να μη μπαίνει πια στις θέσεις, στην αυτόματη συμπλήρωση και στο έντυπο, χωρίς να σβηστεί. ' +
+      'Οι υπηρεσίες που έγιναν μένουν στον έλεγχο υπηρεσιών.';
 
-/** The tooltip of the «Ενεργή» checkbox. `hkai` false = «ΗΚΑΙ» is closed and not named. */
-export const activeTip = (b: BlockDef, hkai = true): string =>
-  isLy(b)
-    ? 'Ο Λ/Υ και ο Δ/Υ μένουν πάντα ενεργοί' + (hkai ? ' (χρειάζονται στην ΗΚΑΙ)' : '')
-    : b.hidden
-      ? 'Ανενεργή: δεν μπαίνει στις θέσεις, στην αυτόματη συμπλήρωση και στο έντυπο. Οι υπηρεσίες που έγιναν ' +
-        'μένουν στον έλεγχο υπηρεσιών. Τσέκαρε για να ξαναμπεί.'
-      : 'Ξετσέκαρε για να μη μπαίνει πια στις θέσεις, στην αυτόματη συμπλήρωση και στο έντυπο, χωρίς να σβηστεί. ' +
-        'Οι υπηρεσίες που έγιναν μένουν στον έλεγχο υπηρεσιών.';
-
-/** The tooltip of the «Ένοπλη» checkbox (none for a Λ/Υ block). */
-export const armedTip = (b: BlockDef): string | undefined =>
-  isLy(b) ? undefined : 'Σε ένοπλη θέση δεν μπαίνουν ΕΑ, ΕΥ, ΕΟ, ΝΟΣ, ΣΤΕΠ, ούτε οι άοπλοι (Σ.Ι.)';
+/** The tooltip of the «Ένοπλη» checkbox. */
+export const armedTip = (): string => 'Σε ένοπλη θέση δεν μπαίνουν ΕΑ, ΕΥ, ΕΟ, ΝΟΣ, ΣΤΕΠ, ούτε οι άοπλοι (Σ.Ι.)';
 
 /** The tooltip of the weapon select. */
 export const WEAPON_TIP =
   'Δικό του: κάθε άτομο βγάζει το δικό του όπλο στο νούμερό του. Της θέσης: βγαίνει το όπλο του 1ου νούμερου και ' +
   'περνά από χέρι σε χέρι στις αλλαγές· τα όπλα των άλλων μένουν ΕΝΤΟΣ.';
 
-/** A deleted service of the form (or the Λ/Υ or Δ/Υ alone) for the «Διαγραμμένες» line: `day` = when it was deleted. */
+/** A deleted service of the form for the «Διαγραμμένες» line: `day` = when it was deleted. */
 export interface GoneRow {
   id: string;
-  k?: 'ly' | 'dy';
   name: string;
   day: string;
 }
 
 /**
- * The deleted services of a form, in their order; a Λ/Υ-Δ/Υ block gives one row per deleted post.
+ * The deleted services of a form, in their order.
  * @decision Michael 1/12: delete every service, Λ/Υ and Δ/Υ one by one; «Επαναφορά» brings it back.
  */
 export const goneRows = (list: BlockDef[]): GoneRow[] =>
-  list.flatMap((b): GoneRow[] =>
-    b.kind === 'ly'
-      ? b.posts.filter((x) => x.gone).map((x) => ({ id: b.id, k: x.k as 'ly' | 'dy', name: x.label, day: x.gone! }))
-      : b.gone
-        ? [{ id: b.id, name: b.name, day: b.gone }]
-        : [],
-  );
+  list.flatMap((b) => (b.gone ? [{ id: b.id, name: b.name, day: b.gone }] : []));
 
-/** The Λ/Υ and Δ/Υ posts that are not deleted, each with its block: one row each in the card. */
-export const lyPosts = (list: BlockDef[]): { b: BlockDef; x: BlockDef['posts'][number] }[] =>
-  list.filter((b) => b.kind === 'ly').flatMap((b) => b.posts.filter((x) => !x.gone).map((x) => ({ b, x })));
-
-/** The services that get a normal row: not deleted, not the Λ/Υ-Δ/Υ block. */
-export const blockRows = (list: BlockDef[]): BlockDef[] => list.filter((b) => !b.gone && b.kind !== 'ly');
-
-/** The tooltip of the «Ενεργός» checkbox of a Λ/Υ or Δ/Υ. */
-export const lyActiveTip = (off: boolean, hkai = true): string =>
-  off
-    ? 'Ανενεργός: δεν γράφεται ' +
-      (hkai ? 'στην ΗΚΑΙ (πίσω όψη), ' : '') +
-      'στη ΦΡΟΥΡΑ και δεν μπαίνει μόνιμο άτομο. Οι υπηρεσίες που έγιναν μένουν στον έλεγχο. Τσέκαρε για να ξαναμπεί.'
-    : 'Ξετσέκαρε για να μη γράφεται ' + (hkai ? 'στην ΗΚΑΙ και ' : '') + 'στη ΦΡΟΥΡΑ, χωρίς να σβηστεί.';
-
-/** The text of the delete dialog (Michael 1/12). */
-export const DEL_TEXT =
-  'Φεύγει από τις λίστες, τις θέσεις, την αυτόματη συμπλήρωση, το έντυπο και τις επιλογές. Οι υπηρεσίες που έγιναν ' +
-  'μένουν στον Έλεγχο με τον κωδικό τους. Όσες έχουν μπει για αύριο και μετά βγαίνουν. Μπορείς να την επαναφέρεις ' +
-  'από τη γραμμή «Διαγραμμένες».';
+/** The services that get a row: not deleted. */
+export const blockRows = (list: BlockDef[]): BlockDef[] => list.filter((b) => !b.gone);
 
 /** Why «Κρύψε» is grey for ΣΒΕΝ/ΣΠΕΝ ('' = it works): not the form in force, and one form must stay. */
 export const hideWhy = (settings: Settings, phase: Phase): string =>
@@ -142,7 +113,9 @@ export function versionWhy(b: BlockDef, d: string, today: ISODate): string {
 export const hoursText = (b: BlockDef): string =>
   b.shift || b.posts.some((x) => x.rot != null)
     ? 'βάρδιες'
-    : [...new Set(shownPosts(b).flatMap((x) => (x.hrs && x.hrs !== 'ημέρα' ? [x.hrs] : [])))].join(' · ');
+    : [
+        ...new Set(shownPosts(b).flatMap((x) => (x.hrs && x.hrs !== 'ημέρα' && x.hrs !== FULL_DAY ? [x.hrs] : []))),
+      ].join(' · ');
 
 /**
  * The grey line of a service row (main #531): posts and shape, hours, «Πότε ισχύει» and codes. The state, weapon,
@@ -184,7 +157,7 @@ export function rowBadges(b: BlockDef, weapons = true, ownFields?: OwnField[]): 
   if (weapons && b.armed && b.armWeapon === 'post') out.push({ text: 'όπλο της θέσης', tone: 'outline' });
   if (b.armed && unarmed > 0)
     out.push({ ...unarmedSeatsBadge(b, unarmed), tone: 'outline' });
-  if (b.need?.list.length && b.kind !== 'ly') out.push({ text: needText({ ownFields }, b.need), tone: 'info' });
+  if (b.need?.list.length) out.push({ text: needText({ ownFields }, b.need), tone: 'info' });
   if (b.stay)
     out.push({
       text: 'ίδια άτομα ' + b.stay.days + ' μέρες' + (b.stay.at ? ' · αλλαγή ' + b.stay.at : ''),
@@ -197,12 +170,11 @@ export function rowBadges(b: BlockDef, weapons = true, ownFields?: OwnField[]): 
 
 /**
  * «Πιο πάνω» / «Πιο κάτω» (main #531): the `move` of `editBlock` to the previous / next shown service of the form.
- * The Λ/Υ-Δ/Υ block and the deleted services keep their place; 0 = it cannot move that way.
+ * The deleted services keep their place; 0 = it cannot move that way.
  */
 export function moveOf(all: BlockDef[], id: string, dir: -1 | 1): number {
   const i = all.findIndex((x) => x.id === id);
   for (let j = i + dir; j >= 0 && j < all.length; j += dir) {
-    if (all[j].kind === 'ly') return 0;
     if (!all[j].gone) return j - i;
   }
   return 0;

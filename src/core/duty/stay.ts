@@ -49,6 +49,12 @@ export function stayTeam(s: AppState, x: Pick<Post, 'k' | 'stay'>, day: ISODate)
   return null;
 }
 
+// The same duty for the period: Λ/Υ and Δ/Υ with the same period are one team, as when they were one service.
+const samePeriodDuty = (a: Post, b: Post | undefined): boolean =>
+  !!b &&
+  (b.block === a.block ||
+    (a.kind === 'ly' && b.kind === 'ly' && a.stay?.days === b.stay?.days && a.stay?.from === b.stay?.from));
+
 /**
  * The rest rule (and the same number, holiday after holiday) does not stop the same person inside one period: the
  * duty wants him every day. True when `d` (a day near `date` where `pid` has a duty) is in the same period and he was
@@ -62,7 +68,7 @@ export function stayLink(s: AppState, k: string | null | undefined, date: ISODat
   if (!a || !b || a.start !== b.start) return false;
   const g = dayGuards(s, d);
   if (!g) return false;
-  for (const kk in g) if (g[kk] === pid && postBy(s, kk)?.block === post.block) return true;
+  for (const kk in g) if (g[kk] === pid && samePeriodDuty(post, postBy(s, kk))) return true;
   return false;
 }
 

@@ -81,6 +81,8 @@ export type EditBlockCmd = {
   to?: ISODate | null;
   // «Ίδια άτομα για X μέρες» (main #435): null = off
   stay?: { days: number; from: ISODate; at?: string } | null;
+  // Λ/Υ, Δ/Υ: «Μπαίνουν αυτόματα και όσοι έχουν πόστο» (null = off, missing = as it is)
+  withPost?: true | null;
   // «Αυστηρά άοπλη» (main #527): null = off, missing = as it is
   only?: 'unarmed' | null;
   // PD.1: «Χαλαρά» armed seats / «Αυστηρά» unarmed seats of an armed duty: true = on, null = off, missing = as it is

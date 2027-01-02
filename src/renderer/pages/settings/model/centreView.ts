@@ -147,8 +147,8 @@ export interface ShareRow {
   who: WhoKey;
 }
 
-// The services of soldiers that the table lists: not Λ/Υ-Δ/Υ, not «Μόνο στελέχη», not the hidden ones.
-const listed = (b: BlockDef): boolean => !b.hidden && b.kind !== 'ly' && b.who !== 'cadre';
+// The services of soldiers that the table lists: not «Μόνο στελέχη», not the hidden ones.
+const listed = (b: BlockDef): boolean => !b.hidden && b.who !== 'cadre';
 
 /**
  * «Μόνο ΕΣΣΟ»: the service is shared and, by «Ποιος κάνει τι», no organic soldier can do it but a guest can.

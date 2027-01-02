@@ -23,6 +23,24 @@ import { dmy, type ISODate } from '../lib/dates';
 import { dropFutureGuards } from './guards';
 import type { Ctx } from './types';
 
+/**
+ * The marks of a closed or deleted Λ/Υ or Δ/Υ, repeated on its first seat (`ly`, `dy`): an older version reads only
+ * that. The other seats stay as they are: their `hidden` means «taken out by the number of people», so a mark written
+ * on them and removed later would bring them back.
+ * @see test/ly-dy-screens.test.ts
+ */
+export function lyMarks(b: BlockDef): BlockDef {
+  const [first, ...rest] = b.posts;
+  if (b.kind !== 'ly' || !first) return b;
+  const { hidden: _h, gone: _g, ...bare } = first;
+  const marked: PostDef = { ...bare, ...(b.hidden ? { hidden: true } : {}), ...(b.gone ? { gone: b.gone } : {}) };
+  return { ...b, posts: [marked, ...rest] };
+}
+/** Λ/Υ or Δ/Υ inactive or active, on the service and on its first seat. */
+export function lyHidden(b: BlockDef, hidden: boolean): BlockDef {
+  const { hidden: _h, ...rest } = b;
+  return lyMarks(hidden ? { ...rest, hidden: true } : rest);
+}
 /** All post keys of all forms (new keys are unique, Michael 4/11). */
 /** The ΗΚΑΙ column of a duty (`BlockDef.hkCol`): invalid, or the same as the default of the kind = not written (undefined). */
 export const hkColFor = (kind: string, v: unknown, lists?: UserLists): string | undefined => {
@@ -80,6 +98,7 @@ export function setBlockFlags(
     armLoose?: true | null;
     unarmedStrict?: true | null;
     essoShare?: true | null;
+    withPost?: true | null;
     need?: BlockNeed | null;
   } & StayIn,
   list: BlockDef[] = [],
@@ -102,21 +121,23 @@ export function setBlockFlags(
   else if (c.armLoose === null) delete nb.armLoose;
   if (c.unarmedStrict === true) nb.unarmedStrict = true;
   else if (c.unarmedStrict === null) delete nb.unarmedStrict;
-  if (!nb.armed || nb.who === 'cadre' || nb.kind === 'ly') {
+  if (!nb.armed || nb.who === 'cadre') {
     delete nb.armLoose;
     delete nb.unarmedStrict;
   }
   if (!nb.posts.some((p) => p.unarmed)) delete nb.unarmedStrict;
-  // PD.2a: «Μοιράζεται με την ΕΣΣΟ» means nothing for the cadre or Λ/Υ-Δ/Υ, so it goes there
+  // PD.2a: «Μοιράζεται με την ΕΣΣΟ» means nothing for the cadre, so it goes there
   if (c.essoShare === true) nb.essoShare = true;
   else if (c.essoShare === null) delete nb.essoShare;
-  if (nb.who === 'cadre' || nb.kind === 'ly') delete nb.essoShare;
+  if (nb.who === 'cadre') delete nb.essoShare;
   if (c.need !== undefined) {
     const need = needFor(s, c.need);
     if (need) nb.need = need;
     else delete nb.need;
   }
-  if (nb.kind === 'ly') delete nb.need;
+  // «Μπαίνουν αυτόματα και όσοι έχουν πόστο»: only Λ/Υ and Δ/Υ have the question
+  if (c.withPost === true && nb.kind === 'ly') nb.withPost = true;
+  else if (c.withPost === null) delete nb.withPost;
 }
 /**
  * The rule «Ζητά από τα δικά μου πεδία» as it is stored: undefined = no condition.
@@ -161,17 +182,16 @@ export function fillCodes(settings: Settings, phase: Phase, id: string): Setting
 }
 /**
  * The posts after the codes and the unarmed seats of `editBlock`. `unarmed` is the full list of the post keys that are
- * unarmed (main #431); duties already set stay, it counts from the next auto-fill. Not for the Λ/Υ-Δ/Υ block (`ly`).
+ * unarmed (main #431); duties already set stay, it counts from the next auto-fill.
  * @see test/unarmed-seats.test.ts
  */
 export function editPosts(
   posts: PostDef[],
   codes: Record<string, string> | undefined,
   unarmed: string[] | undefined,
-  ly: boolean,
 ): PostDef[] {
   let out = codes ? posts.map((p) => (codes[p.k] != null ? { ...p, code: codes[p.k].trim() } : p)) : posts;
-  if (!ly && unarmed) {
+  if (unarmed) {
     const u = new Set(unarmed);
     out = out.map(({ unarmed: _u, ...q }) => (u.has(q.k) ? { ...q, unarmed: true } : q));
   }

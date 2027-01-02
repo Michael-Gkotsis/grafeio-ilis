@@ -1,7 +1,7 @@
 // «Ρυθμίσεις › Υπηρεσίες και αργίες › Υπηρεσίες» card: the services of a ΦΡΟΥΡΑ form, active or not, armed or not.
 // Purpose: `BlocksCard` (Michael, 20/10 and 22/10): the forms as tabs, one line per service with badges (main #531,
 //   Michael 3/12), turn a service on or off, edit it, and in its «⋯» menu move it up or down, a new version, delete it;
-//   the Λ/Υ and Δ/Υ one by one, «Κρύψε» ΣΒΕΝ/ΣΠΕΝ (Michael, 1/12: parts in BlockExtras.tsx).
+//   «Κρύψε» ΣΒΕΝ/ΣΠΕΝ (Michael, 1/12: parts in BlockExtras.tsx). Λ/Υ and Δ/Υ are rows like the others.
 // Does NOT: hold state (model/useBlocks.ts) or the texts (model/blocksView.ts); the dialogs are in
 //   features/duty-blocks.
 // Owner layer: renderer/pages/settings. Why: moved from screens/settings.ts (Phase 6, S4); main #531 redrew the rows
@@ -13,19 +13,10 @@ import { PHASE_NAME, phaseList, type BlockDef, type Phase } from '../../../../..
 import { AddBlockDialog, EditBlockDialog, PhaseDialog } from '../../../../features/duty-blocks';
 import { Alert, Badge, Button, Card, Switch } from '../../../../shared/ui';
 import { MenuBtn } from '../../../../widgets/registry-kit';
-import {
-  VERSION_TIP,
-  activeTip,
-  blockRows,
-  lyPosts,
-  moveOf,
-  phaseTip,
-  rowBadges,
-  rowLine,
-} from '../../model/setup/blocksView';
+import { VERSION_TIP, activeTip, blockRows, moveOf, phaseTip, rowBadges, rowLine } from '../../model/setup/blocksView';
 import { dutyShows } from '../../../../shared/lib/dutyShows';
 import { useBlocks } from '../../model/setup/useBlocks';
-import { DelBlockDialog, DelPhaseDialog, baseFormBar, goneLine, lyRow } from './BlockExtras';
+import { DelBlockDialog, DelPhaseDialog, baseFormBar, goneLine } from './BlockExtras';
 import { VersionDialog } from './VersionDialog';
 
 type BlocksModel = ReturnType<typeof useBlocks>;
@@ -96,12 +87,12 @@ function blockRow(m: BlocksModel, b: BlockDef, n: number) {
         <small className="svc-row__meta" data-tip={line}>
           {line}
         </small>
-        {b.hidden && keepBox(m, b)}
+        {b.hidden && b.kind !== 'ly' && keepBox(m, b) /* the app's paper has one fixed line for Λ/Υ and Δ/Υ */}
       </span>
       <span className="svc-row__acts">
         <Switch
           label={'Ενεργή: ' + b.name}
-          tip={activeTip(b, dutyShows(m.state.settings).hkai)}
+          tip={activeTip(b)}
           checked={!b.hidden}
           onChange={(on) => run({ t: 'setBlock', phase, id: b.id, patch: { hidden: !on } })}
         >
@@ -212,7 +203,6 @@ export function BlocksCard() {
       </p>
       {cur.custom && ownFormBar(m)}
       {!cur.custom && baseFormBar(m)}
-      {lyPosts(list).map(({ b, x }) => lyRow(m, b, x))}
       {blockRows(list).map((b, n) => blockRow(m, b, n))}
       {goneLine(m)}
       <div style={{ marginTop: '8px' }}>

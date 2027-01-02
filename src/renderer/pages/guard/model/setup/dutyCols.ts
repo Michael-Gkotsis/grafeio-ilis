@@ -6,7 +6,7 @@
 import { useMemo } from 'react';
 import type { BlockDef, Settings } from '../../../../../shared/domain';
 import { blocksOf, phaseList } from '../../../../../shared/domain';
-import { capCols, LY_LABEL, lyBlk } from '../../../../../shared/rules';
+import { capCols, lyBlk } from '../../../../../shared/rules';
 import type { Blk } from '../../../../../shared/si';
 import { useStore } from '../../../../shared/model';
 
@@ -17,8 +17,8 @@ import { useStore } from '../../../../shared/model';
 export type DutyCol = BlockDef & { inPhase?: string };
 
 /**
- * The duties of the form in force, then the ones that only the other forms have (marked with `inPhase`). Without Λ/Υ-Δ/Υ
- * (set by hand) and without the removed ones.
+ * The duties of the form in force, then the ones that only the other forms have (marked with `inPhase`). Without Λ/Υ and Δ/Υ
+ * (their columns come from `lyColsOf`) and without the removed ones.
  * @param st - the settings
  */
 export function dutyColsOf(st: Settings): DutyCol[] {
@@ -37,14 +37,14 @@ export function dutyColsOf(st: Settings): DutyCol[] {
 }
 
 /**
- * The column «Λ/Υ – Δ/Υ» of the Σ.Ι. table (not of Καταστάσεις), or `null` when the form has no Λ/Υ duty. It carries the
+ * The columns «Λ/Υ» and «Δ/Υ» of the Σ.Ι. and Καταστάσεις tables, none when no form has the duty. Each carries the
  * other duties (`others`) its default «Ναι / Όχι» is computed from.
  * @param st - the settings
  */
-export function lyColOf(st: Settings): (DutyCol & Blk) | null {
-  if (!capCols(st).some((c) => c.kind === 'ly')) return null;
-  const { id, armed, others } = lyBlk(st);
-  return { id, kind: 'ly', name: LY_LABEL, armed, posts: [], others };
+export function lyColsOf(st: Settings): (DutyCol & Blk)[] {
+  return capCols(st)
+    .filter((c) => c.kind === 'ly')
+    .map((c) => ({ ...lyBlk(st, c.key, c.armed), kind: 'ly' as const, name: c.label, posts: [] }));
 }
 
 /** The duty columns for the settings of the store; the list keeps its reference until the settings change. */

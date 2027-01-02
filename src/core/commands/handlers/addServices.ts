@@ -17,7 +17,7 @@ import { handleAddBlock, handleAddPhase } from './phases';
 /** The id of the set `addPhase` made last (the new set is always appended). */
 const lastPhaseId = (s: AppState): Phase => (s.settings.phases || []).at(-1)!.id;
 
-/** The new set as `addPhase` makes it, or, when `empty`, with no service but the Λ/Υ-Δ/Υ and with no copied map. */
+/** The new set as `addPhase` makes it, or, when `empty`, with no service but Λ/Υ and Δ/Υ and with no copied map. */
 function withNewSet(s: AppState, set: Extract<CommandOf<'addServices'>['set'], { kind: 'new' }>, ctx: Ctx): AppState {
   const made = handleAddPhase(s, { t: 'addPhase', name: set.name, from: set.from }, ctx).state;
   if (!set.empty) return made;

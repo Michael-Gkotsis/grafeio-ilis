@@ -46,7 +46,7 @@ describe('ΦΡΟΥΡΑ: ανενεργή υπηρεσία', () => {
   });
   it('Λ/Υ και Δ/Υ ανενεργά: οι δύο γραμμές φεύγουν', async () => {
     const s = mk('sven');
-    const a = await out(s); const b = await out(off(s, ['ly']));
+    const a = await out(s); const b = await out(off(s, ['ly1', 'dy1']));
     expect(Object.values(b.d.cells).some(v => /^(Λ|Δ)\/Υ:/.test(v))).toBe(false);
     expect(rowOf(b.d.cells, /^ΘΑΛΑΜΟΦΥΛΑΚΕΣ$/)).toBe(rowOf(a.d.cells, /^ΘΑΛΑΜΟΦΥΛΑΚΕΣ$/) - 2);
     expect(rowOf(b.d.cells, /^ΑΛΧΙΑΣ ΙΛΗΣ$/)).toBe(rowOf(a.d.cells, /^ΑΛΧΙΑΣ ΙΛΗΣ$/) - 2);

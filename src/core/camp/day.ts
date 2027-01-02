@@ -19,7 +19,7 @@ import { toMin } from '../model/shifts';
 import { blocksOf, dutyStartOf } from '../model/settingsAccess';
 import type { AppState } from '../model/state';
 import { rankTxt } from '../people/ranks';
-import { campChoices, linkPosts, type CampChoice } from './links';
+import { campChoices, linkPosts, splitLink, type CampChoice } from './links';
 import { isPlace } from './pieces';
 import type { CampItem, CampPlan } from './types';
 
@@ -193,7 +193,7 @@ function cutsOf(rows: readonly SeatRow[], start: number): Span[] {
 // The services that have somebody to show that day and no place in any plan.
 function noPlaceOf(ctx: Ctx, plans: readonly CampPlan[]): CampChoice[] {
   const links = plans.flatMap((p) => p.items.filter(isPlace).flatMap((i) => i.links ?? []));
-  const has = new Set(links.map((l) => l.t + ':' + l.id));
+  const has = new Set(links.flatMap(splitLink).map((l) => l.t + ':' + l.id));
   const choices = new Map(campChoices(ctx.s.settings).map((c) => [c.t + ':' + c.id, c]));
   const svc = ctx.posts.map((p) => ({ t: 'svc' as const, id: p.of ?? p.block, block: p.block }));
   const cadre = [...ctx.cadreRows.keys()].map((id) => ({ t: 'cadre' as const, id, block: id }));

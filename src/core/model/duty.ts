@@ -123,11 +123,11 @@ export interface BlockDef {
   // stay (Michael 1/12): «Ίδια άτομα για X μέρες»; see StayDef. Missing = as always.
   stay?: StayDef;
   // only (Michael 3/12, main #527): «Αυστηρά άοπλη» = a duty without a weapon where the unarmed go first; an armed person
-  // only when no unarmed person is free (with a warning). Counts only when !armed, not for Λ/Υ-Δ/Υ and not for «Μόνο
+  // only when no unarmed person is free (with a warning). Counts only when !armed and not for «Μόνο
   // στελέχη»; missing = as always.
   only?: 'unarmed';
   // armLoose (PD.1, Michael Q4): the ARMED seats are «Χαλαρά»: armed men first; when none is free an unarmed man goes in,
-  // with a warning. Only when armed (not Λ/Υ-Δ/Υ, not «Μόνο στελέχη»); missing = «Αυστηρά» = as always.
+  // with a warning. Only when armed (not «Μόνο στελέχη»); missing = «Αυστηρά» = as always.
   armLoose?: true;
   // essoShare (PD.2a, Michael 15/12): «Μοιράζεται με την ΕΣΣΟ»: the men of a guest ΕΣΣΟ may take it too (one fairness order); missing =
   // organic men only. Counts only while the guests count (core/esso/guests.ts); an older version ignores it
@@ -136,8 +136,10 @@ export interface BlockDef {
   // an armed man only as the last choice. Only when armed and the duty has unarmed seats; missing = as always.
   unarmedStrict?: true;
   // need (Michael 1/1/2027): «Ζητά από τα δικά μου πεδία»: ALL the conditions hold together on the day of the duty.
-  // Missing = asks for nothing. Not for Λ/Υ-Δ/Υ. An older version ignores it and fills without it
+  // Missing = asks for nothing. An older version ignores it and fills without it
   need?: BlockNeed;
+  // withPost (Michael 2/1/2027): «Μπαίνουν αυτόματα και όσοι έχουν πόστο»; only Λ/Υ and Δ/Υ; missing = off
+  withPost?: true;
 }
 /**
  * The own-field values a service asks for (core/duty/needRule.ts). `loose` = «Χαλαρά»: a man without them is the last
@@ -195,4 +197,6 @@ export interface Post extends PostDef {
   loose?: true;
   /** What its service asks for of the own fields (`BlockDef.need`, the same object). */
   need?: BlockNeed;
+  /** The automatic fill also puts a man with a «Πόστο» here (`BlockDef.withPost`, Λ/Υ and Δ/Υ). */
+  withPost?: true;
 }

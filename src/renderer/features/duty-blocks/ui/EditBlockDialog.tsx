@@ -1,5 +1,5 @@
 // The «Επεξεργασία» dialog of one service block.
-// Purpose: `EditBlockDialog` edits a block of a ΦΡΟΥΡΑ form with the shared `BlockForm` (Λ/Υ and Δ/Υ: codes only).
+// Purpose: `EditBlockDialog` edits a block of a ΦΡΟΥΡΑ form with the shared `BlockForm`.
 // Does NOT: add a block (`AddBlockDialog` does) or move it up or down (the Ρυθμίσεις card does).
 // Owner layer: renderer/features/duty-blocks. Why: moved verbatim from screens/settings.ts (Phase 6, Ρυθμίσεις S3).
 // Covering test: test/screens-dialogs-forms.test.ts, test/ux-names.test.ts.
@@ -36,18 +36,14 @@ export function EditBlockDialog({ phase, b, onClose, onDelete, onCopy }: EditBlo
       toast({
         text: said.includes('βγήκαν')
           ? said
-          : 'Αποθηκεύτηκε: ' + (b.kind === 'ly' ? b.name : f.name.trim() || b.name),
+          : 'Αποθηκεύτηκε: ' + (f.name.trim() || b.name),
       });
     }
   };
   return (
     <Dialog
       title={'Άλλαξε: ' + b.name}
-      description={
-        b.kind === 'ly'
-          ? 'Ο Λ/Υ και ο Δ/Υ αλλάζουν μόνο κωδικό.'
-          : 'Όλα αλλάζουν όπως στη «Νέα υπηρεσία». Όσες θέσεις φύγουν κρατούν το ιστορικό τους.'
-      }
+      description="Όλα αλλάζουν όπως στη «Νέα υπηρεσία». Όσες θέσεις φύγουν κρατούν το ιστορικό τους."
       onClose={onClose}
       dirty={dirty && 'Οι αλλαγές δεν αποθηκεύτηκαν. Αν κλείσεις, χάνονται.'}
       footer={
@@ -57,7 +53,7 @@ export function EditBlockDialog({ phase, b, onClose, onDelete, onCopy }: EditBlo
               Διαγραφή της υπηρεσίας…
             </Button>
           )}
-          {onCopy && !b.hidden && b.kind !== 'ly' && (
+          {onCopy && !b.hidden && (
             <Button variant="ghost" onClick={onCopy}>
               Φτιάξε άλλη μία σαν αυτή…
             </Button>

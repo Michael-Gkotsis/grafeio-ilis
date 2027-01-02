@@ -7,7 +7,7 @@
 // Why: post keys are stored in the history; resizing may hide posts but never delete or rename them.
 // @decision Michael 4/11: the shape of a duty = how many numbers and how many people per number.
 // Covering tests: test/shifts.test.ts, test/own-phases.test.ts, test/no-block.test.ts.
-import { DEFAULT_DUTY_START, ROT, hasShift, shiftSlots, toMin } from './shifts';
+import { FULL_DAY, DEFAULT_DUTY_START, ROT, hasShift, shiftSlots, toMin } from './shifts';
 import type { BlockDef, Post, PostDef } from './duty';
 
 /**
@@ -27,7 +27,9 @@ export const shiftGroups = (b: BlockDef) => {
 /** Shape of a duty (Michael, 4/11): how many numbers and how many people in each number, from the visible posts. */
 export function blockShape(b: BlockDef): { nums: number; per: number } {
   const g = new Map<string, number>();
-  for (const p of b.posts) if (!p.hidden) g.set(groupKey(p), (g.get(groupKey(p)) || 0) + 1);
+  // the first seat of Λ/Υ or Δ/Υ also carries the mark «closed», so it counts even then
+  const out = (p: PostDef) => p.hidden && !(b.kind === 'ly' && p === b.posts[0]);
+  for (const p of b.posts) if (!out(p)) g.set(groupKey(p), (g.get(groupKey(p)) || 0) + 1);
   return g.size ? { nums: g.size, per: Math.max(...g.values()) } : { nums: 1, per: 1 };
 }
 // Limits for editing a duty (Michael, 11/11: more than 10 people); letters α–κ for the people of one number.
@@ -65,11 +67,13 @@ export function reshapeBlock(
   name: string,
   used: ReadonlySet<string> = new Set(),
 ): PostDef[] {
-  if (b.kind === 'ly') return b.posts;
+  // Λ/Υ, Δ/Υ: the extra seats go by the key of the first one (`ly_2`), each with its code
+  const ly = b.kind === 'ly';
   nums = Math.min(MAX_NUMS, Math.max(1, Math.floor(nums) || 1));
   per = Math.min(MAX_PER, Math.max(1, Math.floor(per) || 1));
   const groups = blockGroups(b.posts);
-  const taken = new Set(used);
+  // the seats of Λ/Υ and Δ/Υ have the same keys in every set, as `ly` and `dy` themselves
+  const taken = new Set(ly ? [] : used);
   for (const p of b.posts) taken.add(p.k);
   const fresh = (k: string) => {
     while (taken.has(k)) k += '_';
@@ -90,7 +94,8 @@ export function reshapeBlock(
   for (let i = 0; i < Math.max(nums, groups.length); i++) {
     const g = groups[i];
     const no = firstNo + i;
-    const baseKey = g ? g[0].k : fresh(isSk ? 'sk' + no + 'a' : b.id + '_' + (i + 1));
+    const newKey = ly ? b.posts[0].k + '_' + (i + 1) : b.id + '_' + (i + 1);
+    const baseKey = g ? g[0].k : fresh(isSk ? 'sk' + no + 'a' : newKey);
     const rot = g ? g[0].rot : isRot ? nextRot++ : undefined;
     const hrs = g ? g[0].hrs : b.posts[0]?.hrs || (isRot ? undefined : 'ημέρα');
     const list = g ? [...g] : [];
@@ -102,7 +107,7 @@ export function reshapeBlock(
         short: '',
         ...(rot != null ? { rot } : {}),
         ...(hrs != null && rot == null ? { hrs } : {}),
-        ...(isSk ? { code: 'Σ' + no + GR[m] } : {}),
+        ...(isSk ? { code: 'Σ' + no + GR[m] } : ly && b.posts[0].code ? { code: b.posts[0].code } : {}),
       });
     }
     list.forEach((p, m) => {
@@ -140,22 +145,23 @@ export function buildPosts(blocks: BlockDef[], start: string = DEFAULT_DUTY_STAR
       // with own shifts, a number without any shift has no hours (null), not an empty list
       const mine = sl ? sl[groups.indexOf(groupKey(p))] : undefined;
       const slots = sl ? (sh!.list?.length && !mine?.length ? null : mine || null) : p.rot != null ? def[p.rot] : null;
-      const hrs = p.hrs === '14:00 → 14:00' ? start + ' → ' + start : p.hrs; // Λ/Υ, Δ/Υ: the whole cycle
+      const hrs = p.hrs === FULL_DAY ? start + ' → ' + start : p.hrs; // Λ/Υ, Δ/Υ: the whole cycle
       return {
         ...p,
         ...(hrs !== p.hrs ? { hrs } : {}),
         ...(b.hkCol ? { hkCol: b.hkCol } : {}),
         ...(b.of ? { of: b.of } : {}),
         ...(b.stay ? { stay: b.stay } : {}),
-        ...(b.only === 'unarmed' && !b.armed && b.kind !== 'ly' && b.who !== 'cadre'
+        ...(b.only === 'unarmed' && !b.armed && b.who !== 'cadre'
           ? { only: 'unarmed' as const }
           : {}),
         block: b.id,
         kind: b.kind,
-        ...(b.need?.list?.length && b.kind !== 'ly' ? { need: b.need } : {}),
+        ...(b.withPost && b.kind === 'ly' ? { withPost: true as const } : {}),
+        ...(b.need?.list?.length ? { need: b.need } : {}),
         // PD.1: «Χαλαρά» armed seat / «Αυστηρά» unarmed seat of an armed duty (only soldiers' duties)
-        ...(b.armed && !unarmed && b.armLoose && b.kind !== 'ly' && b.who !== 'cadre' ? { loose: true as const } : {}),
-        ...(b.armed && unarmed && b.unarmedStrict && b.kind !== 'ly' && b.who !== 'cadre'
+        ...(b.armed && !unarmed && b.armLoose && b.who !== 'cadre' ? { loose: true as const } : {}),
+        ...(b.armed && unarmed && b.unarmedStrict && b.who !== 'cadre'
           ? { only: 'unarmed' as const }
           : {}),
         // an unarmed seat of an armed duty (main #431): works like a seat of an unarmed duty; ignored in an unarmed one
@@ -168,5 +174,11 @@ export function buildPosts(blocks: BlockDef[], start: string = DEFAULT_DUTY_STAR
     });
   });
 }
+/**
+ * A man with a «Πόστο» is not put in Λ/Υ or Δ/Υ by the automatic fill (by hand he enters), unless the service says
+ * `withPost`.
+ */
+export const skipsPost = (x: Pick<Post, 'kind' | 'withPost'>, p: { post?: string | null } | null | undefined): boolean =>
+  x.kind === 'ly' && !x.withPost && !!p?.post;
 /** «Label 14:00» for a post with slots, otherwise just the label. */
 export const postTxt = (x: Post) => x.label + (x.slots ? ' ' + x.slots[0].slice(0, 5) : '');

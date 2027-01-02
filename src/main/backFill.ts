@@ -18,12 +18,14 @@ import type { TplProfile } from '../core/model/tplStore';
 import type { AppState } from '../shared/domain';
 import { fullName, hkOn, type Person } from '../shared/domain';
 import { hkDate, type ISODate } from '../shared/dates';
-import { movesOn, hkOrgans, hkaiAdikLines, hkaiDiaLines, hkaiEgrLines, hkaiLeaveLines, hkaiReqLines, lineText, outReason, personLine } from '../shared/hkaiText';
+import { movesOn, hkOrganLists, hkaiAdikLines, hkaiDiaLines, hkaiEgrLines, hkaiLeaveLines, hkaiReqLines, lineText, outReason, personLine } from '../shared/hkaiText';
 import { hkPunLines } from '../core/hkai/hkaiCadreChanges';
 import { hkWho } from '../shared/punish';
-import { postBy, seatMap } from '../shared/rules';
+import { postBy } from '../shared/rules';
 import { rankTxt } from '../shared/ranks';
 import { hkOffLine } from '../core/cadre/hkOff';
+import { organNames } from '../core/forms/textWords';
+import { lyName } from '../core/duty/lySeats';
 import { hkOwnLines } from '../core/hkai/hkOwnParts';
 import { hkaiVeh, vehHkai, vehRowOf, vehicleRows } from '../core/assets/vehicles';
 import { assetCfgOf, catOf } from '../core/assets/assets';
@@ -202,9 +204,9 @@ async function leftColumn(run: Run, wb: Workbook, sheets: SheetModel[], form: Ba
     const { r, c } = splitRef(refS); plan.push({ sheet: from.sheet, r: r - 1, c: c - 1, value: v });
   };
   const off = hkOffLine(s, d); if (off) put('off', off, 'Αξιωματικοί:');
-  const pm = seatMap(s); const og = hkOrgans(s, d); const ly = og.ly != null ? pm.get(og.ly) : undefined, dy = og.dy != null ? pm.get(og.dy) : undefined;
+  const og = hkOrganLists(s, d);
   const who = (p: Person) => [rankTxt(p), p.spec ? '(' + p.spec + ')' : '', fullName(p)].filter(Boolean).join(' ');
-  if (ly) put('ly', 'Λ/Υ: ' + who(ly), 'Υπαξιωματικοί:'); if (dy) put('dy', 'Δ/Υ: ' + who(dy), 'Υπαξιωματικοί:');
+  for (const k of ['ly', 'dy'] as const) { const names = organNames(s, og[k], who); if (names) put(k, lyName(s.settings, k, d) + ': ' + names, 'Υπαξιωματικοί:'); }
   const g = dayGuards(s, d) || {}; let night = 0, day24 = 0;
   for (const k in g) { const p = postBy(s, k); if (!p) continue; if (p.kind === 'th' || p.kind === 'sk' || p.kind === 'op') night++; else day24++; }
   if (hkOn(s.settings, 'grd')) { put('night', night || null, 'Νυκτοφρουρές'); put('day24', day24 || null, '24ώρες'); }

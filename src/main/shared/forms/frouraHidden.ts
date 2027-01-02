@@ -133,15 +133,14 @@ export async function dropHiddenBlocks(
   map: FrouraMap,
   seats: Map<string, Seat>,
   blocks: BlockDef[],
+  lines: readonly string[],
   down: (r: number) => number,
   trim: number[] = [],
 ): Promise<DropOut> {
   // keep: an inactive duty that stays on the form, unwritten (a deleted one, gone, has no keep)
-  const hidden = blocks.filter((b) => b.hidden && !b.keep);
-  // Λ/Υ and Δ/Υ inactive or deleted each on its own (a hidden post inside the Λ/Υ-Δ/Υ block), Michael 1/12
-  const lyOff = (k: string) =>
-    hidden.some((b) => b.posts.some((p) => p.k === k)) ||
-    blocks.some((b) => b.kind === 'ly' && b.posts.some((p) => p.k === k && p.hidden));
+  // Λ/Υ and Δ/Υ have a line, not a table: `lines` says which of the two lines leaves (`lyOff`)
+  const hidden = blocks.filter((b) => b.hidden && !b.keep && b.kind !== 'ly');
+  const lyOff = (k: string) => lines.includes(k);
   if (!hidden.length && !lyOff('ly') && !lyOff('dy') && !trim.length) return NONE;
   const merges = ws.merges();
   const vals = await wb.values(name, 600, 40);

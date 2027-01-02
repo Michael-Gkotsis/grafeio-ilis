@@ -7,6 +7,7 @@
 // Why: the totals, the calendar and the ΗΚΑΙ of the joined state read one log. Each entry carries what only the office
 //   can tell: the code of the cell (`c`) and the ΗΚΑΙ column of the man that day (`hk`).
 // Covering test: test/levels-joined-state.test.ts.
+import { isDyPost } from '../duty/lySeats';
 import { linkedSvc } from '../cadre/seatLink';
 import { seatLabel } from '../duty/cadreDuty';
 import { dutyType } from '../duty/capability';
@@ -48,7 +49,7 @@ interface Ctx extends DutySource {
 function seatEntry(c: Ctx, k: string, pid: number, p: Post): SeatlessDuty | null {
   if (!c.known.has(pid)) {
     if (c.below) return null;
-    return { pid, kind: p.kind, c: bareOf(k === 'dy' ? 'dy' : undefined, p.kind) };
+    return { pid, kind: p.kind, c: bareOf(isDyPost(p) ? 'dy' : undefined, p.kind) };
   }
   const code = linkedSvc(c.state.settings, k)?.short || codeOf(c.state.settings, k, p.kind);
   const t = dutyType(c.state, k, p.kind);

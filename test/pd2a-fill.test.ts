@@ -45,7 +45,10 @@ describe('PD.2a: the switch off changes nothing', () => {
 
 describe('PD.2a: guests and services', () => {
   it('an unshared service: no guest in the fill, the reason in the check, and the picker bars them', () => {
-    const { s, ks } = world(true, false);
+    const w = world(true, false);
+    // Λ/Υ and Δ/Υ are services too: shared here, so that the organic men are not all taken by the other duties
+    const s = ['ly1', 'dy1'].reduce((x, id) => run(x, { t: 'editBlock', phase: 'spen', id, name: '', hrs: {}, essoShare: true }), w.s);
+    const ks = w.ks;
     const guests = guestIds(s);
     expect(guests.size).toBe(20);
     const r = fillDay(s, D);
@@ -72,10 +75,10 @@ describe('PD.2a: guests and services', () => {
     expect(taken.length).toBe(2);
     expect(taken.every((id) => id > 20)).toBe(true);
   });
-  it('Λ/Υ-Δ/Υ and «Μόνο στελέχη» are not touched', () => {
+  it('Λ/Υ and Δ/Υ bar guests until «Μοιράζεται με την ΕΣΣΟ»', () => {
     const { s } = world(true, false);
     const ly = postsOf(s.settings).find((x) => x.kind === 'ly');
-    expect(ly).toBeDefined(); expect(String(capBlock(s, D, 25, ly) ?? '')).not.toMatch(/ΕΣΣΟ/);
+    expect(ly).toBeDefined(); expect(String(capBlock(s, D, 25, ly) ?? '')).toMatch(/ΕΣΣΟ/);
   });
 });
 

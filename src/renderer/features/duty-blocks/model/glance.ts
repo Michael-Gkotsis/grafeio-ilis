@@ -15,7 +15,7 @@ import { shiftWhy } from '../../../common';
 import { needText } from '../../../../core/duty/needRule';
 import type { OwnField } from '../../../../core/model/ownField';
 import { mixText } from './mix';
-import type { BlockF } from './view';
+import { isFullDay, type BlockF } from './view';
 
 /** The five sections, always in this order; the form opens on «Βασικά». */
 export type SecId = 'basic' | 'hours' | 'arms' | 'when' | 'codes';
@@ -35,9 +35,10 @@ function colOf(f: BlockF, own: HkColDef[]): { txt: string; away: boolean } {
   return { txt: 'ΗΚΑΙ: ' + col + (away ? ' (εκτός στρατοπέδου)' : ''), away };
 }
 
-/** «Όλη μέρα», the fixed hours, «Ίδιες ώρες» while none is typed, or the shifts. */
+/** «Όλη μέρα», «24ωρη» (the whole duty day), the fixed hours, «Ίδιες ώρες» while none is typed, or the shifts. */
 function hoursTxt(f: BlockF): string {
   if (f.mode === 'day') return 'Όλη μέρα';
+  if (isFullDay(f)) return '24ωρη';
   if (f.mode === 'fixed') return [...new Set(f.hrs.slice(0, f.nums).filter(Boolean))].join(' · ') || 'Ίδιες ώρες';
   return f.sh.own ? 'Βάρδιες (δικές σου)' : 'Βάρδιες κάθε ' + Math.round(((+f.sh.every || 0) / 60) * 10) / 10 + ' ώρες';
 }

@@ -63,7 +63,7 @@ export function useBlockForm(b: BlockDef | undefined, phase: Phase, initial?: Bl
   const codeErr = b ? '' : codeProblem(st, codeNow, count);
   const newCodes = b ? undefined : codesFor(codeNow, count);
   // a condition with no value yet, or on a field of the other kind of person (BlockDef.need)
-  const needErr = b?.kind === 'ly' ? '' : needWhy(state.ownFields, f.need, f.who === 'cadre' ? 'c' : 'p');
+  const needErr = needWhy(state.ownFields, f.need, f.who === 'cadre' ? 'c' : 'p');
   const why = blockWhy(f, errs.length || !codeErr ? errs : [codeErr]) || needErr;
   const cmd = () =>
     blockCommand(

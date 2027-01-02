@@ -118,7 +118,7 @@ function AddOne({ onClose, phase: ph, initial, onAgain }: AddOneProps) {
         id="nb"
         step={step}
         onStep={setStep}
-        others={blocksOf(state.settings, phase).filter((x) => x.kind !== 'ly' && x.who !== 'cadre')}
+        others={blocksOf(state.settings, phase).filter((x) => x.who !== 'cadre')}
         phaseLabel={phaseName(state.settings, phase)}
         when={when}
         onWhen={setWhen}

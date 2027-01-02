@@ -7,6 +7,7 @@
 // Why: @decision Michael 01/01/2027: «αν κάποιος έχει 9 υπηρεσίες, έχει 9· το βάρος μπορεί να είναι 14». Two numbers,
 //   never mixed; the weight only orders.
 // Covering test: test/duty-weight.test.ts.
+import { JOINT_LY } from '../model/splitLy';
 import type { BlockDef, DutyKind } from '../model/duty';
 import type { Settings } from '../model/settings';
 import { blocksOf, everyBlock, phaseBlocks, rootOf, withBlocks } from '../model/settingsAccess';
@@ -24,7 +25,7 @@ export const okWeight = (n: unknown): n is number =>
 /** The weights in force. `key`: of a seat of a post; `entry`: of a duty of the log (with or without a seat). */
 export interface Weights {
   key: (k: string) => number;
-  entry: (e: { k?: string; t?: string; kind: DutyKind }) => number;
+  entry: (e: { k?: string; t?: string; kind: DutyKind; dy?: true }) => number;
 }
 
 // soldiers' services only; a missing or bad number = 1
@@ -45,7 +46,9 @@ function build(settings: Settings): Weights | null {
     const id = rootOf(settings, b.id);
     if (!m.has(id)) m.set(id, weightOf(b));
   }
-  const byKind = (kind: DutyKind) => {
+  // Λ/Υ and Δ/Υ share a kind: a duty with no seat is Λ/Υ, or Δ/Υ when it says so
+  const byKind = (kind: DutyKind, dy?: true) => {
+    if (kind === 'ly') return byBlock.get(dy ? 'dy1' : 'ly1') ?? 1;
     const m = roots.get(kind);
     return m?.size === 1 ? [...m.values()][0] : 1;
   };
@@ -53,7 +56,7 @@ function build(settings: Settings): Weights | null {
   return {
     key: (k) => byKey.get(k) ?? 1,
     entry: (e) =>
-      (e.k ? byKey.get(e.k) : e.t?.startsWith('b:') ? byBlock.get(e.t.slice(2)) : undefined) ?? byKind(e.kind),
+      (e.k ? byKey.get(e.k) : e.t?.startsWith('b:') ? byBlock.get(e.t.slice(2)) : undefined) ?? byKind(e.kind, e.dy),
   };
 }
 
@@ -133,7 +136,8 @@ export function withWeights(
     const list = blocksOf(settings, phase);
     let changed = false;
     const out = list.map((b) => {
-      const n = weights[rootOf(settings, b.id)];
+      // a command of an older version sends one weight for both («ly»)
+      const n = weights[rootOf(settings, b.id)] ?? (b.kind === 'ly' ? weights[JOINT_LY] : undefined);
       if (n === undefined || b.who === 'cadre' || n === weightOf(b)) return b;
       changed = true;
       said.set(b.name, b.name + ' ' + comma(n));

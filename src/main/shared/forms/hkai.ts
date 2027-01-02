@@ -14,7 +14,7 @@ import { dayGuards } from '../../../core/duty/liveGuards';
 import { hkDate, type ISODate } from '../../../shared/dates';
 import { norm } from '../../../shared/text';
 import {
-  hkOrgans,
+  hkOrganLists,
   hkaiAdikLines,
   hkaiDiaLines,
   hkaiEgrLines,
@@ -26,9 +26,11 @@ import { hkOn, type AppState } from '../../../shared/domain';
 import { hkRowsOf } from '../../../shared/ranks';
 import { hkaiVehLines } from '../../../core/assets/vehicleLines';
 import { dutyNcos } from '../../../core/cadre/dutyNcos';
+import { organNames } from '../../../core/forms/textWords';
+import { lyName } from '../../../core/duty/lySeats';
 import { growVehicleRows, putVehicleLines } from './hkaiBackVeh';
 import { reportOf } from '../../../shared/unit';
-import { seatMap, hkaiCounts, postBy } from '../../../shared/rules';
+import { hkaiCounts, postBy } from '../../../shared/rules';
 import { Workbook, type Sheet } from '../excel/xlsx';
 import { HK_COLS, cleanHkaiCells, detectHkai, type HkaiMap } from '../../../shared/sources';
 import { hkOffLine } from '../../../core/cadre/hkOff';
@@ -227,7 +229,6 @@ async function fillHkai(tpl: Buffer, s: AppState, d: ISODate, opts: HkaiOpts = {
     rows: { ...m0.rows, ...(c?.rows || {}) },
     cols: { ...m0.cols, ...(c?.cols || {}) },
   };
-  const pm = seatMap(s);
   const hk = hkaiCounts(s, d);
   const ownCols = addFrontCols(fr, m, s, warnings, wb); // own columns first, so the new rows get them too (then the columns with no group and the headings of the user: PC.6b)
   const prov = hkOn(s.settings, 'prov') ? s.settings.hkai?.prov || {} : {};
@@ -330,11 +331,11 @@ async function fillHkai(tpl: Buffer, s: AppState, d: ISODate, opts: HkaiOpts = {
     [B.reqs, hkaiReqLines(s, d), '5. ΑΙΤΗΣΕΙΣ'],
   ];
   await putLines(wb, bk, lines, warnings);
-  const og = hkOrgans(s, d);
-  const ly = og.ly && pm.get(og.ly),
-    dy = og.dy && pm.get(og.dy);
-  if (ly) put(B.ly, 'Λ/Υ: ' + who(ly), 'Υπαξιωματικοί:');
-  if (dy) put(B.dy, 'Δ/Υ: ' + who(dy), 'Υπαξιωματικοί:');
+  const og = hkOrganLists(s, d);
+  for (const k of ['ly', 'dy'] as const) {
+    const names = organNames(s, og[k], who);
+    if (names) put(B[k], lyName(s.settings, k, d) + ': ' + names, 'Υπαξιωματικοί:');
+  }
   // the cadre NCO of the day, who counts on the front as «Υπηρεσία εντός στρατοπέδου» (Q12, Michael 11/12)
   const ncos = dutyNcos(s, d);
   if (ncos) put(B.nco, ncos, 'Υπαξιωματικοί:');

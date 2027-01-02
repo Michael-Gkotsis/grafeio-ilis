@@ -10,7 +10,7 @@ import type { BlockDef } from '../../../../../shared/domain';
 import type { StatCell } from '../../../../../shared/stat';
 import { useStore } from '../../../../shared/model';
 import { useToast } from '../../../../shared/ui';
-import { lyColOf, useDutyCols } from './dutyCols';
+import { lyColsOf, useDutyCols } from './dutyCols';
 import { siSetMany } from './whoWords';
 import {
   addBase,
@@ -111,11 +111,8 @@ export function useSi() {
   const cells = cfg.cells || {};
   const form = useSiForm();
   const dutyCols = useDutyCols();
-  // the last column is «Λ/Υ – Δ/Υ» (only in this table)
-  const cols = useMemo(() => {
-    const ly = lyColOf(state.settings);
-    return ly ? [...dutyCols, ly] : dutyCols;
-  }, [dutyCols, state.settings]);
+  // the last columns are «Λ/Υ» and «Δ/Υ» (only in this table)
+  const cols = useMemo(() => [...dutyCols, ...lyColsOf(state.settings)], [dutyCols, state.settings]);
   const { count, odd, seenBases } = useMemo(
     () => siCounts(state.people, lists, cfg),
     [state.people, lists], // eslint-disable-line react-hooks/exhaustive-deps

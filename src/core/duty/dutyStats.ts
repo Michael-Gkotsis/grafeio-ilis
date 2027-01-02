@@ -31,7 +31,8 @@ export interface DutyStat {
   hol: number;
   last: ISODate | null;
   lastHol: ISODate | null;
-  log: { d: ISODate; k: string; kind: DutyKind; h: boolean; t?: string }[];
+  /** `dy`: a duty with no post that is a seat of Δ/Υ (`SeatlessDuty.dy`). */
+  log: { d: ISODate; k: string; kind: DutyKind; h: boolean; t?: string; dy?: true }[];
   // days with 2+ duties that count as 1 (state.dutyOnce): `total` already counts them once, `byKind` and `log` do not
   once?: ISODate[];
   // duties written by hand (state.dutyHand, core/duty/dutyHand.ts), without a date: all months together (`hand` per
@@ -71,7 +72,7 @@ export function dutyStats(s: AppState): Map<number, DutyStat> {
   )
     return withBaseline(s, withHand(s, withOnce(s, c.st)));
   const st = new Map<number, DutyStat>();
-  const one = (pid: number, d: ISODate, k: string, kind: DutyKind, h: boolean, own?: string) => {
+  const one = (pid: number, d: ISODate, k: string, kind: DutyKind, h: boolean, own?: string, dy?: true) => {
     let x = st.get(pid);
     if (!x) {
       x = emptyStat();
@@ -86,7 +87,8 @@ export function dutyStats(s: AppState): Map<number, DutyStat> {
       x.lastHol = d;
     }
     x.last = d;
-    x.log.push(t !== kind ? { d, k, kind, h, t } : { d, k, kind, h });
+    const entry = t !== kind ? { d, k, kind, h, t } : { d, k, kind, h };
+    x.log.push(dy ? { ...entry, dy } : entry);
   };
   for (const d of [...new Set([...Object.keys(guards), ...Object.keys(log)])].sort()) {
     const g = guards[d] || {};
@@ -95,7 +97,7 @@ export function dutyStats(s: AppState): Map<number, DutyStat> {
       const post = postBy(s, k);
       if (post) one(g[k], d, k, post.kind, h);
     }
-    for (const e of log[d] || []) one(e.pid, d, '', e.kind, h, e.t);
+    for (const e of log[d] || []) one(e.pid, d, '', e.kind, h, e.t, e.dy);
   }
   statsCache.set(guards, {
     hol: s.settings.holidays,

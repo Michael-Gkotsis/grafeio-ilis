@@ -5,7 +5,7 @@
 // Does NOT: draw (ui/) or save the drawing (model/useCampDraw.ts).
 // Owner layer: renderer/widgets/camp. Why: every change of a link is one pure step, so it can be tested.
 // Covering test: test/camp-draw.test.ts.
-import { linkPosts, sameLink, type CampChoice } from '../../../../core/camp/links';
+import { linkPosts, sameLink, splitLink, type CampChoice } from '../../../../core/camp/links';
 import { CAMP_PIECES, CAMP_SIZE, PLACE } from '../../../../core/camp/pieces';
 import type { CampItem, CampLink, CampPlan } from '../../../../core/camp/types';
 import { allPosts, postsOf, seatAlias } from '../../../../core/duty/posts';
@@ -101,7 +101,8 @@ export function toggleLink(plan: CampPlan, itemId: string, choice: CampChoice): 
   if (!item) return plan;
   const links = linksOf(item);
   const on = links.some((l) => sameLink(l, choice));
-  const next = on ? links.filter((l) => !sameLink(l, choice)) : [...links, linkOf(choice)];
+  // unticking one of the two of an old «Λ/Υ και Δ/Υ» link keeps the other
+  const next = on ? links.flatMap(splitLink).filter((l) => !sameLink(l, choice)) : [...links, linkOf(choice)];
   const named = !on && !links.length && hasDefaultName(item) && (item.k === PLACE || item.k === 'route');
   return patchItem(plan, itemId, { links: next, ...(named && { label: choice.name }) });
 }

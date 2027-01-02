@@ -17,16 +17,15 @@
 //   changes, so a map made before step 5c tells the user once what it does not write.
 // Covering test: test/cell-map-back.test.ts, test/cell-map.test.ts (a map with no back page cell).
 import type { AppState } from '../../../core/model/state';
-import type { Person } from '../../../core/model/person';
 import { hkOn } from '../../../core/model/settingsAccess';
 import type { ISODate } from '../../../core/lib/dates';
 import { hkaiVeh } from '../../../core/assets/vehicles';
 import { hkOffLine } from '../../../core/cadre/hkOff';
-import { seatMap } from '../../../core/duty/indexes';
 import { postBy } from '../../../core/duty/posts';
 import { dayGuards } from '../../../core/duty/liveGuards';
-import { hkOrgans } from '../../../core/hkai/hkaiText';
-import { organPerson } from '../../../core/forms/textWords';
+import { hkOrganLists } from '../../../core/hkai/hkaiText';
+import { organNames, organPerson } from '../../../core/forms/textWords';
+import { lyName, type LyKey } from '../../../core/duty/lySeats';
 import { DEFAULT_FORMAT, numLabel, wrapText } from '../../../core/excel-in/backForm';
 import type { CellMap } from '../../../core/excel-in/cellMap';
 import {
@@ -87,24 +86,21 @@ function guardCounts(s: AppState, d: ISODate): { night: number; day24: number } 
 
 /** The single items on day `d`. null = the day has nothing, or the unit does not use the item. */
 export function backOnes(s: AppState, d: ISODate): Record<BackOne, string | number | null> {
-  const personById = seatMap(s);
-  const organs = hkOrgans(s, d);
-  const who = (id: number | undefined): string | null => {
-    const person: Person | undefined = id != null ? personById.get(id) : undefined;
-    if (!person) return null;
-    return organPerson(person);
-  };
-  const ly = who(organs.ly);
-  const dy = who(organs.dy);
+  const organs = hkOrganLists(s, d);
+  const who = (k: LyKey): string | null => organNames(s, organs[k], organPerson) || null;
+  const line = (k: LyKey, names: string | null): string | null =>
+    names ? lyName(s.settings, k, d) + ': ' + names : null;
+  const ly = who('ly');
+  const dy = who('dy');
   const guards = hkOn(s.settings, 'grd') ? guardCounts(s, d) : { night: 0, day24: 0 };
   const veh = hkOn(s.settings, 'veh') ? hkaiVeh(s, d) : undefined;
   const texts = hkOn(s.settings, 'acc') ? s.hkaiManual?.[d]?.text || {} : {};
   const acc = (key: 'accT' | 'accP' | 'accM'): string | null => texts[key]?.trim() || null;
   return {
     off: hkOffLine(s, d) || null,
-    ly: ly ? 'Λ/Υ: ' + ly : null,
+    ly: line('ly', ly),
     lyN: ly,
-    dy: dy ? 'Δ/Υ: ' + dy : null,
+    dy: line('dy', dy),
     dyN: dy,
     night: guards.night || null,
     day24: guards.day24 || null,

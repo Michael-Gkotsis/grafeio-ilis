@@ -10,6 +10,7 @@
 //   the old `case` bodies, unchanged.
 // Covering tests: test/offdays.test.ts, test/skips.test.ts, test/duty-profile.test.ts, test/golden-outputs.test.ts,
 //   test/rules.test.ts, test/duty-fuzz*.test.ts.
+import { JOINT_LY, LY_IDS, isLyId, lyWrite } from '../../model/splitLy';
 import { DOW_FULL } from '../../lib/dates';
 import { DEFAULT_NUM_ROTS, DEFAULT_STRICT_ORDER } from '../../model/dutyRules';
 import { WEEK, shortName, type Person, type Skip } from '../../model/person';
@@ -74,17 +75,34 @@ export function handleSetRules(s: AppState, c: CommandOf<'setRules'>): Result {
   const text = head + (c.text ? ' · ' : '') + 'Βάρος: ' + w.words;
   return { state: { ...s, rules, settings: w.settings }, text, files: [] };
 }
+const SERGEANT_WHY = 'Από τον λοχία';
+const barsCap = (v: string | null) => typeof v === 'string';
+
+// `on` / `off` with the kind `ly`: the own keys of the two services follow the joint key
+function lyProfile(cur: Record<string, string | null>, c: CommandOf<'setDutyProfile'>): void {
+  const off = c.off?.includes(JOINT_LY);
+  if (!off && !c.on?.includes(JOINT_LY)) return;
+  for (const id of LY_IDS) {
+    if (off) cur[id] = SERGEANT_WHY;
+    else if (cur[id]) delete cur[id];
+  }
+}
+
 /** Handler of the command `setCap`. */
 export function handleSetCap(s: AppState, c: CommandOf<'setCap'>, _ctx: Ctx, pm: SeatMap): Result {
   const p = pm.get(c.pid);
   if (!p) throw new Error('Δεν βρέθηκε το άτομο');
-  const cur = { ...(s.caps[c.pid] || {}) };
-  if (c.v === 'clear') delete cur[c.key];
-  else cur[c.key] = c.v === 'on' ? null : 'Από τον λοχία';
+  const v: string | null | undefined = c.v === 'clear' ? undefined : c.v === 'on' ? null : SERGEANT_WHY;
+  let cur = { ...(s.caps[c.pid] || {}) };
+  // Λ/Υ and Δ/Υ: the joint key `ly` of old data (and of an older version's command) means both
+  if (c.key === JOINT_LY || isLyId(c.key)) cur = lyWrite(cur as Record<string, string | null>, c.key, v, barsCap);
+  else if (v === undefined) delete cur[c.key];
+  else cur[c.key] = v;
   const caps = { ...s.caps };
   if (Object.keys(cur).length) caps[c.pid] = cur;
   else delete caps[c.pid];
-  const col = capCols(s.settings).find((x) => x.key === c.key);
+  const cols = capCols(s.settings);
+  const col = cols.find((x) => x.key === c.key) ?? (c.key === JOINT_LY ? cols.find((x) => x.kind === 'ly') : undefined);
   const what = col?.block ? col.block.name : (CAP_ACC as Record<string, string>)[c.key] || col?.label || c.key;
   const next = { ...s, caps };
   // the switch «Καμία υπηρεσία»: on = `off` (a string reason is stored), off = `clear`
@@ -171,8 +189,9 @@ export function handleSetDutyProfile(s: AppState, c: CommandOf<'setDutyProfile'>
     if (cur[k]) delete cur[k];
   });
   (c.off || []).forEach((k) => {
-    cur[k] = 'Από τον λοχία';
+    cur[k] = SERGEANT_WHY;
   });
+  lyProfile(cur as Record<string, string | null>, c);
   const caps = { ...s.caps };
   if (Object.keys(cur).length) caps[c.pid] = cur as any;
   else delete caps[c.pid];

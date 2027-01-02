@@ -1,6 +1,6 @@
 // Actions of the «Υπηρεσίες» card for deleted and hidden things (Michael, 1/12).
-// Purpose: `blockActions`: «Κρύψε» ΣΒΕΝ/ΣΠΕΝ and back, «Επαναφορά» of a deleted service, the delete of a service or
-//   of the Λ/Υ or Δ/Υ alone (after the dialog).
+// Purpose: `blockActions`: «Κρύψε» ΣΒΕΝ/ΣΠΕΝ and back, «Επαναφορά» of a deleted service, the delete of a service
+//   (after the dialog).
 // Does NOT: hold React state or draw anything (model/useBlocks.ts holds the dialog state, ui/sections/BlockExtras.tsx
 //   draws).
 // Owner layer: renderer/pages/settings. Why: keeps useBlocks.ts small; the commands are `hidePhase`, `restoreBlock`,
@@ -12,10 +12,9 @@ import type { useToast } from '../../../../shared/ui';
 import { goneRows, type GoneRow } from './blocksView';
 import type { Command } from '../../../../../shared/commands';
 
-/** The service the delete dialog asks about: a block, or (with `k`) the Λ/Υ or Δ/Υ alone. */
+/** The service the delete dialog asks about. */
 export interface DelAsk {
   id: string;
-  k?: 'ly' | 'dy';
   name: string;
 }
 type Run = ReturnType<typeof useStore>['run'];
@@ -35,14 +34,14 @@ export function blockActions(settings: Settings, run: Run, toast: ToastFn, setPi
     }
   };
   const restore = async (g: GoneRow) => {
-    if (await run({ t: 'restoreBlock', phase, id: g.id, k: g.k }, false)) toast({ text: 'Ξαναμπήκε: ' + g.name });
+    if (await run({ t: 'restoreBlock', phase, id: g.id }, false)) toast({ text: 'Ξαναμπήκε: ' + g.name });
   };
-  // PC.4b: a whole service takes the maps of the set with it (`rows: 'drop'`); `keep` = «Κράτα τις γραμμές κενές» =
+  // PC.4b: a service takes the maps of the set with it (`rows: 'drop'`); `keep` = «Κράτα τις γραμμές κενές» =
   // the old «Μένει στο έντυπο» (inactive + keep), nothing is deleted
   const delBlock = async (d: DelAsk, keep = false) => {
     const cmd: Command = keep
       ? { t: 'setBlock', phase, id: d.id, patch: { hidden: true, keep: true } }
-      : { t: 'delBlock', phase, id: d.id, k: d.k, ...(d.k ? {} : { rows: 'drop' as const }) };
+      : { t: 'delBlock', phase, id: d.id, rows: 'drop' };
     if (await run(cmd, false)) toast({ text: (keep ? 'Ανενεργή, μένει στο έντυπο: ' : 'Διαγράφηκε: ') + d.name });
   };
   const hiddenPh = (settings.phasesOff || []) as ('sven' | 'spen')[];

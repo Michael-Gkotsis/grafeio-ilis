@@ -3,10 +3,10 @@
     <div class="ui-dialog__head">
       <div>
         <h2 id="dlg-t">
-          Άλλαξε: Λ/Υ και Δ/Υ
+          Άλλαξε: Λ/Υ
         </h2>
         <div class="ui-dialog__desc">
-          Ο Λ/Υ και ο Δ/Υ αλλάζουν μόνο κωδικό.
+          Όλα αλλάζουν όπως στη «Νέα υπηρεσία». Όσες θέσεις φύγουν κρατούν το ιστορικό τους.
         </div>
       </div>
       <button type="button" class="ui-btn ui-btn--ghost ui-btn--icon" aria-label="Κλείσιμο" data-tip="Κλείσιμο (Esc)" data-tip-side="left">
@@ -16,27 +16,355 @@
       </button>
     </div>
     <div class="ui-dialog__body">
-      <div class="field">
-        <span class="field__label" data-ftip="Αυτό γράφεται στο κελί της μέρας (π.χ. Θ1α) και έτσι διαβάζεται πίσω. Το σκέτο γράμμα σημαίνει υπηρεσία χωρίς θέση.">
-          Κωδικός στον έλεγχο υπηρεσιών
-        </span>
-        <div class="settings-grid">
-          <label class="field">
-            <span class="field__help">
-              Λ/Υ
-            </span>
-            <input class="ui-input" maxLength="8" placeholder="αυτόματα" value="ΛΥ"/>
-          </label>
-          <label class="field">
-            <span class="field__help">
-              Δ/Υ
-            </span>
-            <input class="ui-input" maxLength="8" placeholder="αυτόματα" value="ΔΥ"/>
-          </label>
+      <div class="block-form">
+        <div class="block-glance" aria-live="polite">
+          <b class="block-glance__title">
+            Με μια ματιά:
+          </b>
+          <span class="ui-badge ui-badge--outline">
+            1 θέση (1)
+          </span>
+          <span class="ui-badge ui-badge--outline">
+            Άοπλη
+          </span>
+          <span class="ui-badge ui-badge--outline">
+            24ωρη
+          </span>
+          <span class="ui-badge ui-badge--outline">
+            ΗΚΑΙ: εντός στρατοπέδου
+          </span>
+          <span class="ui-badge ui-badge--outline">
+            Πάντα
+          </span>
+          <span class="ui-badge ui-badge--ok">
+            ενεργή
+          </span>
         </div>
-        <span class="field__help">
-          Αυτό γράφεται στο κελί της μέρας (π.χ. Θ1α) και έτσι διαβάζεται πίσω. Το σκέτο γράμμα (Θ, Μ, Σ) σημαίνει υπηρεσία χωρίς θέση. Νέες θέσεις παίρνουν μόνες τους κωδικό.
-        </span>
+        <section class="form-sec is-open">
+          <h3 class="form-sec__h">
+            <button type="button" class="form-sec__btn" id="eb-s1-sh" aria-expanded="true" aria-controls="eb-s1-sb">
+              <span class="form-sec__chev" aria-hidden="true">
+                ▾
+              </span>
+              <span class="form-sec__title">
+                Βασικά
+              </span>
+              <span class="form-sec__sum">
+              </span>
+            </button>
+          </h3>
+          <div id="eb-s1-sb" class="form-sec__body">
+            <div class="field-row" style="align-items:flex-end">
+              <div class="field" style="flex:2 1 180px;min-width:0">
+                <label class="field__label" for="eb-n">
+                  Όνομα *
+                </label>
+                <input id="eb-n" class="ui-input" data-autofocus="" placeholder="π.χ. Πύλη, Σκοπιά ΤΑΕ" value="Λ/Υ"/>
+              </div>
+              <div class="field" style="flex:1 1 100px;min-width:0">
+                <label class="field__label nw" for="eb-c" data-tip="Από 1 ως 30">
+                  Νούμερα
+                </label>
+                <input id="eb-c" type="number" min="1" max="30" class="ui-input" value="1"/>
+              </div>
+              <div class="field" style="flex:1 1 190px;min-width:0">
+                <label class="field__label nw" for="eb-p" data-tip="1 = ένας, 2 = ζεύγος… ως 10">
+                  Άτομα σε κάθε νούμερο
+                </label>
+                <input id="eb-p" type="number" min="1" max="10" class="ui-input" value="1"/>
+              </div>
+            </div>
+            <div class="bfshape" aria-live="polite">
+              <b>
+                Θέσεις: 1 νούμερο × 1 άτομο = 1
+              </b>
+              <div class="bfchips">
+                <span class="bfchip">
+                  <b>
+                    1ος
+                  </b>
+                </span>
+              </div>
+            </div>
+            <div class="field" style="margin-bottom:12px">
+              <span class="field__label" data-ftip="Στρατιώτες ή μόνο στελέχη. Για στελέχη διαλέγεις ομάδα και την υπηρεσία στελεχών που της αντιστοιχεί.">
+                Ποιοι την κάνουν
+              </span>
+              <div class="ui-seg" role="group" aria-label="Ποιοι την κάνουν">
+                <button type="button" aria-pressed="true">
+                  Στρατιώτες
+                </button>
+                <button type="button" aria-pressed="false">
+                  Μόνο στελέχη
+                </button>
+              </div>
+            </div>
+            <div class="field" style="margin-bottom:12px">
+              <label class="rule">
+                <input type="checkbox" class="ui-check"/>
+                <span>
+                  <b data-ftip="Με τσεκ, η αυτόματη συμπλήρωση βάζει εδώ και όσους έχουν πόστο. Χωρίς τσεκ μπαίνουν μόνο με το χέρι.">
+                    Μπαίνουν αυτόματα και όσοι έχουν πόστο
+                  </b>
+                  <small>
+                    Κλειστό: όποιος έχει πόστο μπαίνει μόνο με το χέρι.
+                  </small>
+                </span>
+              </label>
+            </div>
+            <label class="rule">
+              <input type="checkbox" class="ui-check" checked=""/>
+              <span>
+                <b>
+                  Ενεργή
+                </b>
+                <small>
+                  Ανενεργή δεν μπαίνει στις θέσεις, στην αυτόματη συμπλήρωση και στο έντυπο, ώσπου να την ενεργοποιήσεις στις 
+                  <button type="button" class="ui-btn ui-btn--link golink">
+                    Υπηρεσίες › Ρύθμιση
+                  </button>
+                  .
+                </small>
+              </span>
+            </label>
+          </div>
+        </section>
+        <section class="form-sec">
+          <h3 class="form-sec__h">
+            <button type="button" class="form-sec__btn" id="eb-s2-sh" aria-expanded="false" aria-controls="eb-s2-sb">
+              <span class="form-sec__chev" aria-hidden="true">
+                ▸
+              </span>
+              <span class="form-sec__title">
+                Ώρες
+              </span>
+              <span class="form-sec__sum">
+                24ωρη
+              </span>
+            </button>
+          </h3>
+          <div id="eb-s2-sb" class="form-sec__body" hidden="">
+            <div class="field">
+              <span class="field__label" data-ftip="Όλη μέρα: χωρίς ώρες στις Θέσεις και στο έντυπο. Ίδιες ώρες: μία ώρα για κάθε θέση. Βάρδιες: αλλάζουν κάθε τόσο.">
+                Ώρες
+              </span>
+              <div class="ui-seg ui-seg--sm" role="group">
+                <button type="button" aria-pressed="false">
+                  Όλη μέρα
+                </button>
+                <button type="button" aria-pressed="true">
+                  24ωρη από την ώρα αλλαγής (14:00–14:00)
+                </button>
+                <button type="button" aria-pressed="false">
+                  Ίδιες ώρες
+                </button>
+                <button type="button" aria-pressed="false">
+                  Βάρδιες
+                </button>
+              </div>
+              <span class="field__help">
+                Ακολουθεί την ώρα αλλαγής. Την αλλάζεις στους Κανόνες › Ώρες.
+              </span>
+            </div>
+          </div>
+        </section>
+        <section class="form-sec">
+          <h3 class="form-sec__h">
+            <button type="button" class="form-sec__btn" id="eb-s3-sh" aria-expanded="false" aria-controls="eb-s3-sb">
+              <span class="form-sec__chev" aria-hidden="true">
+                ▸
+              </span>
+              <span class="form-sec__title">
+                Όπλο
+              </span>
+              <span class="form-sec__sum">
+                Άοπλη
+              </span>
+            </button>
+          </h3>
+          <div id="eb-s3-sb" class="form-sec__body" hidden="">
+            <div class="field mix">
+              <span class="field__label" data-ftip="Πόσες θέσεις είναι ένοπλες και πόσες άοπλες. Αυστηρά: μπαίνει μόνο ο σωστός. Χαλαρά: μπαίνει πρώτα ο σωστός, αλλιώς ο άλλος με προειδοποίηση. Ποιοι είναι άοπλοι ορίζεται στη Σ.Ι.">
+                Ποιοι μπαίνουν στις θέσεις
+              </span>
+              <div class="mix__row">
+                <span class="mix__count">
+                  <button type="button" aria-label="Λιγότεροι ένοπλοι" disabled="">
+                    −
+                  </button>
+                  <b>
+                    0
+                  </b>
+                  <button type="button" aria-label="Περισσότεροι ένοπλοι">
+                    +
+                  </button>
+                </span>
+                <b class="mix__word">
+                  ένοπλοι
+                </b>
+              </div>
+              <div class="mix__row">
+                <span class="mix__count">
+                  <button type="button" aria-label="Λιγότεροι άοπλοι">
+                    −
+                  </button>
+                  <b>
+                    1
+                  </b>
+                  <button type="button" aria-label="Περισσότεροι άοπλοι" disabled="">
+                    +
+                  </button>
+                </span>
+                <b class="mix__word">
+                  άοπλοι
+                </b>
+                <span class="mix__kind">
+                  <div class="ui-seg ui-seg--sm" role="group" aria-label="Αυστηρά ή χαλαρά: άοπλοι">
+                    <button type="button" aria-pressed="false">
+                      Αυστηρά
+                    </button>
+                    <button type="button" aria-pressed="true">
+                      Χαλαρά
+                    </button>
+                  </div>
+                  <span class="field__help">
+                    Χωρίς όπλο: μπαίνει όποιος επιτρέπεται σε άοπλη θέση, ένοπλος ή άοπλος.
+                  </span>
+                </span>
+              </div>
+              <div class="mix__seats">
+                <button type="button" class="mix__seat mix__seat--u" aria-pressed="true">
+                  1ο
+                  <small>
+                    Α·χαλ.
+                  </small>
+                </button>
+              </div>
+              <div class="mix__help">
+                <span>
+                  <b>
+                    Ε
+                  </b>
+                   = ένοπλη θέση, 
+                  <b>
+                    Α
+                  </b>
+                   = άοπλη θέση. Πάτα ένα κουτί για να γίνει άοπλη ή ένοπλη.
+                </span>
+                <span class="mix__ready">
+                  Έτοιμα: 
+                  <button type="button" class="ui-chip ui-chip--sm mix__chip">
+                    Όλες ένοπλες
+                  </button>
+                  <button type="button" class="ui-chip ui-chip--sm mix__chip">
+                    Όλες άοπλες
+                  </button>
+                  <button type="button" class="ui-chip ui-chip--sm mix__chip">
+                    Αυστηρά άοπλη
+                  </button>
+                </span>
+              </div>
+            </div>
+            <div class="mix__who">
+              Ποιοι είναι άοπλοι: Σ.Ι. με «Όχι» στις ένοπλες υπηρεσίες, ΕΑ/ΕΟ εκείνη τη μέρα, ή «Δεν κάνει» σε όλες τις ένοπλες. Το ρυθμίζεις στις 
+              <button type="button" class="ui-btn ui-btn--link golink">
+                Ρυθμίσεις › Σ.Ι.
+              </button>
+            </div>
+          </div>
+        </section>
+        <section class="form-sec">
+          <h3 class="form-sec__h">
+            <button type="button" class="form-sec__btn" id="eb-s4-sh" aria-expanded="false" aria-controls="eb-s4-sb">
+              <span class="form-sec__chev" aria-hidden="true">
+                ▸
+              </span>
+              <span class="form-sec__title">
+                Πότε ισχύει
+              </span>
+              <span class="form-sec__sum">
+                Πάντα
+              </span>
+            </button>
+          </h3>
+          <div id="eb-s4-sb" class="form-sec__body" hidden="">
+            <div class="field when-field">
+              <span class="field__label" data-ftip="Πάντα, ή μόνο από–έως μια ημερομηνία. Έξω από αυτές τις μέρες η υπηρεσία δεν έχει θέσεις.">
+                Πότε ισχύει
+              </span>
+              <div class="ui-seg" role="group" aria-label="Πότε ισχύει">
+                <button type="button" aria-pressed="true">
+                  Πάντα
+                </button>
+                <button type="button" aria-pressed="false">
+                  Από–έως
+                </button>
+              </div>
+            </div>
+            <div class="field stay-field">
+              <label class="rule">
+                <input type="checkbox" class="ui-check"/>
+                <span>
+                  <b>
+                    Ίδια άτομα για Χ μέρες
+                  </b>
+                  <small>
+                    Η πρώτη μέρα κάθε περιόδου γεμίζει με τη σειρά δικαιοσύνης· τις επόμενες μέρες της περιόδου κάθε θέση κρατά το ίδιο άτομο.
+                  </small>
+                </span>
+              </label>
+            </div>
+          </div>
+        </section>
+        <section class="form-sec">
+          <h3 class="form-sec__h">
+            <button type="button" class="form-sec__btn" id="eb-s5-sh" aria-expanded="false" aria-controls="eb-s5-sb">
+              <span class="form-sec__chev" aria-hidden="true">
+                ▸
+              </span>
+              <span class="form-sec__title">
+                ΗΚΑΙ και κωδικοί
+              </span>
+              <span class="form-sec__sum">
+                ΗΚΑΙ: εντός στρατοπέδου · κωδικοί ΛΥ
+              </span>
+            </button>
+          </h3>
+          <div id="eb-s5-sb" class="form-sec__body" hidden="">
+            <div class="field" style="max-width:360px">
+              <label class="field__label" for="eb-k" data-ftip="Σε ποια στήλη της ΗΚΑΙ/ΗΚΑΛ μετρούν οι άνδρες της υπηρεσίας. Χωρίς στήλη μετρά ως υπηρεσία εντός στρατοπέδου.">
+                Στήλη ΗΚΑΙ
+              </label>
+              <button id="eb-k" type="button" role="combobox" aria-haspopup="listbox" aria-expanded="false" class="ui-dd ui-input">
+                <span class="ui-dd__v">
+                  Υπηρεσία εντός στρατοπέδου (όπως σήμερα)
+                </span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" width="16" height="16">
+                  <path d="M6 9l6 6 6-6"/>
+                </svg>
+              </button>
+              <span class="field__help" data-tip="Με στήλη απόντων η υπηρεσία είναι εκτός στρατοπέδου: όσοι είναι σε αυτήν μετρούν απόντες στην ΗΚΑΙ (στη στήλη που διάλεξες), στη Δύναμη και στο Σήμερα, και το όπλο που παίρνουν μαζί τους γράφεται ΑΠΩΝ στην Κατάσταση οπλισμού.">
+                Με στήλη απόντων η υπηρεσία είναι εκτός στρατοπέδου: μετρούν απόντες στην ΗΚΑΙ, στη Δύναμη και στο Σήμερα, και το όπλο γράφεται ΑΠΩΝ.
+              </span>
+            </div>
+            <div class="field">
+              <span class="field__label" data-ftip="Αυτό γράφεται στο κελί της μέρας (π.χ. Θ1α) και έτσι διαβάζεται πίσω. Το σκέτο γράμμα σημαίνει υπηρεσία χωρίς θέση.">
+                Κωδικός στον έλεγχο υπηρεσιών
+              </span>
+              <div class="settings-grid">
+                <label class="field">
+                  <span class="field__help">
+                    Λ/Υ
+                  </span>
+                  <input class="ui-input" maxLength="8" placeholder="αυτόματα" value="ΛΥ"/>
+                </label>
+              </div>
+              <span class="field__help">
+                Αυτό γράφεται στο κελί της μέρας (π.χ. Θ1α) και έτσι διαβάζεται πίσω. Το σκέτο γράμμα (Θ, Μ, Σ) σημαίνει υπηρεσία χωρίς θέση. Νέες θέσεις παίρνουν μόνες τους κωδικό.
+              </span>
+            </div>
+          </div>
+        </section>
       </div>
     </div>
     <div class="ui-dialog__foot">

@@ -10,6 +10,7 @@
 //   row per status ask who the soldiers are), so they stay together.
 // Covering tests: test/report-blank.test.ts, test/reports-flow.test.ts, test/reports-phase3.test.ts,
 //   test/reports-sheets.test.ts.
+import { svcIds } from '../model/splitLy';
 import { cadreOn } from '../people/strengthDay';
 import { ownWords } from '../people/ownSearch';
 import type { OwnField } from '../model/ownField';
@@ -180,7 +181,7 @@ function dutyRows(s: AppState, pk: RepPick, d: ISODate): DutyRow[] {
   const own = ownPass(s, pk, d);
   const ok = soldier || own ? soldiersOf(s, pk, d) : null;
   const pm = seatMap(s); // and cadres in a post (Michael, 26/10)
-  const blocks = pk.blocks?.length ? new Set(pk.blocks) : null;
+  const blocks = pk.blocks?.length ? new Set(pk.blocks.flatMap(svcIds)) : null;
   const g = dayGuards(s, d) || {};
   const posts = postsOn(s.settings, d);
   const have = new Set(posts.map((x) => x.k));

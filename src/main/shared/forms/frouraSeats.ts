@@ -59,9 +59,9 @@ export function seatFroura(
     }
     return g;
   };
-  const kinds = [...new Set(posts.filter((x) => x.k !== 'ly' && x.k !== 'dy').map((x) => kindOfPost(x, own)))];
+  const kinds = [...new Set(posts.filter((x) => x.kind !== 'ly').map((x) => kindOfPost(x, own)))];
   for (const kind of kinds) {
-    const ps = posts.filter((x) => x.k !== 'ly' && x.k !== 'dy' && kindOfPost(x, own) === kind);
+    const ps = posts.filter((x) => x.kind !== 'ly' && kindOfPost(x, own) === kind);
     const tabs = map.tables.filter((t) => t.kind === kind);
     const singles: Seat[] = map.single
       .filter((x) => x.kind === kind)

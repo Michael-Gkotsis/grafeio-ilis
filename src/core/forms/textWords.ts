@@ -19,7 +19,7 @@ import { dutyStartOf } from '../model/settingsAccess';
 import { dayTimes } from '../outs/dayTimes';
 import { hkaiCounts, type Hkai } from '../duty/hkaiCount';
 import { seatMap } from '../duty/indexes';
-import { hkOrgans } from '../hkai/hkaiText';
+import { hkOrganLists } from '../hkai/hkaiText';
 import { rankTxt } from '../people/ranks';
 import { currentEsso, essoName } from '../esso/esso';
 
@@ -81,11 +81,20 @@ interface Ctx {
 export const organPerson = (p: Person): string =>
   [rankTxt(p), p.spec ? '(' + p.spec + ')' : '', fullName(p)].filter(Boolean).join(' ');
 
+/** The people on the seats of Λ/Υ or Δ/Υ as one text, in the order of the seats, «A / B». */
+export function organNames(s: AppState, ids: readonly number[], name: (p: Person) => string): string {
+  const people = seatMap(s);
+  return ids
+    .flatMap((id) => {
+      const person = people.get(id);
+      return person ? [name(person)] : [];
+    })
+    .join(' / ');
+}
+
 const organText = (c: Ctx, k: 'ly' | 'dy'): string => {
   const state = c.full();
-  const id = state ? hkOrgans(state, c.date)[k] : undefined;
-  const person = state && id != null ? seatMap(state).get(id) : undefined;
-  return person ? organPerson(person) : '';
+  return state ? organNames(state, hkOrganLists(state, c.date)[k], organPerson) : '';
 };
 
 const longDate = (date: ISODate) => {

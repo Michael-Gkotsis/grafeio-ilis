@@ -6,13 +6,14 @@
 // Covering test: test/fixed-seat.test.ts, test/screens-dialogs.test.ts.
 import { useState } from 'react';
 import { blocksOf, shortName, type Person, type Post } from '../../../../shared/domain';
+import { JOINT_LY } from '../../../../core/model/splitLy';
 import { personMap, postsOf } from '../../../../shared/rules';
 import { PersonPicker, RkName } from '../../../entities/person';
 import { dutyShows } from '../../../shared/lib/dutyShows';
 import { useStore } from '../../../shared/model';
 import { Button, Dialog, Switch, useToast } from '../../../shared/ui';
 
-/** Props of {@link FixedDialog}: `block` is the id of the service. */
+/** Props of {@link FixedDialog}: `block` is the id of the service; `ly` = Λ/Υ and Δ/Υ together. */
 export interface FixedDialogProps {
   onClose: () => void;
   block: string;
@@ -25,8 +26,12 @@ export function FixedDialog({ onClose, block }: FixedDialogProps) {
   const { state, run } = useStore();
   const toast = useToast();
   const pm = personMap(state.people);
-  const b = blocksOf(state.settings).find((x) => x.id === block);
-  const ps = postsOf(state.settings).filter((x) => x.block === block);
+  const both = block === JOINT_LY;
+  const ps = postsOf(state.settings).filter((x) => (both ? x.kind === 'ly' : x.block === block));
+  // the names of the services asked for, as the office writes them
+  const title = [...new Set(ps.map((x) => x.block))]
+    .map((id) => blocksOf(state.settings).find((b) => b.id === id)?.name)
+    .join(' και ');
   const [f, setF] = useState<Fixed>({ ...(state.settings.fixed || {}) });
   // PR 2.19 (Q9): posts whose permanent person does NOT come on a weekend or a holiday (missing = comes, as before)
   const [noWk, setNoWk] = useState<Record<string, true | undefined>>({ ...(state.settings.fixedNoWk || {}) });
@@ -86,7 +91,7 @@ export function FixedDialog({ onClose, block }: FixedDialogProps) {
   };
   return (
     <Dialog
-      title={'Μόνιμο άτομο: ' + (b?.name || '')}
+      title={'Μόνιμο άτομο: ' + title}
       description="Μπαίνει μόνο του κάθε μέρα στη θέση και δεν μπαίνει στη σειρά για άλλες υπηρεσίες. Αν λείπει, η θέση γεμίζει με τη σειρά. Για μία μέρα, άλλαξέ τον με «Άλλαξε» στη θέση."
       onClose={onClose}
       footer={

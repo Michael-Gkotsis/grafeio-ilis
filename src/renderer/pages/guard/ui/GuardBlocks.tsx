@@ -136,7 +136,7 @@ function section(G: Guard, b: BlockDef) {
       {open && (
         <>
           {seats(G, ps)}
-          {b.who !== 'cadre' && <FixedLine posts={ps} ly={b.id === 'ly'} onEdit={() => setFixedOpen(b.id)} />}
+          {b.who !== 'cadre' && <FixedLine posts={ps} ly={b.kind === 'ly'} onEdit={() => setFixedOpen(b.id)} />}
           {b.stay && !G.locked && stayPos(b.stay, G.date) && <StayNextBox b={b} date={G.date} />}
         </>
       )}

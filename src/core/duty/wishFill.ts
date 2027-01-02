@@ -7,6 +7,7 @@
 // Why: the repair passes of the fill may put a «no duty» man in a seat to fill another one; if that was not needed, this
 //   puts him out again.
 // Covering tests: test/wishes-rules.test.ts, test/wishes-units.test.ts.
+import { skipsPost } from '../model/blocks';
 import { dm, type ISODate } from '../lib/dates';
 import type { Post } from '../model/duty';
 import { type Person, shortName } from '../model/person';
@@ -168,8 +169,8 @@ function seatLines(s: AppState, c: WarnCtx): string[] {
 function missed(s: AppState, c: WarnCtx, p: Person): string[] {
   const w = wishYes(s, c.date, p.id);
   if (!w || wishNo(s, c.date, p.id) || Object.values(c.g).includes(p.id)) return [];
-  // a holder of a post never does Λ/Υ-Δ/Υ (as `candidates` in rotation.ts)
-  const posts = c.posts.filter((x) => !(x.kind === 'ly' && p.post));
+  // a holder of a post is not put on Λ/Υ or Δ/Υ by the fill (as `candidates` in rotation.ts)
+  const posts = c.posts.filter((x) => !skipsPost(x, p));
   const why = posts.map((x) => guardUnavailable(s, c.date, p.id, x.k, c.idx));
   const f = c.fair.get(p.id);
   const reason = why.every(Boolean)

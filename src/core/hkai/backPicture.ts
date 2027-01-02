@@ -8,15 +8,15 @@
 import { hkaiVehLines } from '../assets/vehicleLines';
 import { hkOffLine } from '../cadre/hkOff';
 import { dutyNcos } from '../cadre/dutyNcos';
-import { seatMap } from '../duty/indexes';
 import { postBy } from '../duty/posts';
 import { dayGuards } from '../duty/liveGuards';
-import { organPerson } from '../forms/textWords';
+import { organNames, organPerson } from '../forms/textWords';
+import { lyName, type LyKey } from '../duty/lySeats';
 import type { ISODate } from '../lib/dates';
 import { hkOn } from '../model/settingsAccess';
 import type { AppState } from '../model/state';
 import {
-  hkOrgans,
+  hkOrganLists,
   hkaiAdikLines,
   hkaiDiaLines,
   hkaiEgrLines,
@@ -45,11 +45,10 @@ function builtIn(s: AppState, d: ISODate): [string, string, string[]][] {
   const kinds = Object.keys(g).map((k) => postBy(s, k)?.kind);
   const night = kinds.filter((k) => k === 'th' || k === 'sk' || k === 'op').length;
   const day24 = kinds.filter((k) => k && k !== 'th' && k !== 'sk' && k !== 'op').length;
-  const og = hkOrgans(s, d);
-  const byId = seatMap(s);
-  const organ = (id: number | undefined, tag: string): string[] => {
-    const p = id != null ? byId.get(id) : undefined;
-    return p ? [tag + ': ' + organPerson(p)] : [];
+  const og = hkOrganLists(s, d);
+  const organ = (k: LyKey): string[] => {
+    const who = organNames(s, og[k], organPerson);
+    return who ? [lyName(s.settings, k, d) + ': ' + who] : [];
   };
   const tx = s.hkaiManual?.[d]?.text || {};
   const veh = hkaiVehLines(s, d).map((v) =>
@@ -67,7 +66,7 @@ function builtIn(s: AppState, d: ISODate): [string, string, string[]][] {
     ['req', '5. ΑΙΤΗΣΕΙΣ', texts(hkaiReqLines(s, d))],
     ['loi', '6. ΛΟΙΠΑ', loi],
     ['off', 'ΑΞΙΩΜΑΤΙΚΟΙ ΥΠΗΡΕΣΙΑΣ', [hkOffLine(s, d)].filter(Boolean)],
-    ['nco', 'ΥΠΑΞΙΩΜΑΤΙΚΟΙ', [...organ(og.ly, 'Λ/Υ'), ...organ(og.dy, 'Δ/Υ'), dutyNcos(s, d)].filter(Boolean)],
+    ['nco', 'ΥΠΑΞΙΩΜΑΤΙΚΟΙ', [...organ('ly'), ...organ('dy'), dutyNcos(s, d)].filter(Boolean)],
     ['veh', 'ΚΑΤΑΣΤΑΣΗ ΟΧΗΜΑΤΩΝ', veh],
     ['acc', 'ΑΤΥΧΗΜΑΤΑ', acc],
     ['grd', 'ΧΟΡΗΓΟΥΜΕΝΕΣ ΦΡΟΥΡΕΣ', night + day24 ? ['Νυκτοφρουρές ' + night + ' · 24ωρες ' + day24] : []],

@@ -77,7 +77,7 @@ describe('need: data and rule', () => {
     expect(plain.some((x) => 'need' in x)).toBe(false);
     const { s, id, ks } = base();
     expect(post(s, ks[0]).need).toBe(block(s, id).need);
-    expect(buildPosts([{ ...block(s, id), kind: 'ly' }]).some((x) => x.need)).toBe(false);
+    expect(buildPosts([{ ...block(s, id), kind: 'ly' }]).every((x) => x.need)).toBe(true);
   });
   it('readNeed never throws and an empty list is no rule', () => {
     for (const junk of [null, 1, 'x', {}, { list: [] }, { list: [null, { k: 'x' }] }])

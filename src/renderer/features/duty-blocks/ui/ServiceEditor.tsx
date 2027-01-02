@@ -96,7 +96,7 @@ export function ServiceEditor({ phase, phaseLabel, initial, onReport, actions }:
         id="sw"
         step={step}
         onStep={setStep}
-        others={blocksOf(state.settings, phase).filter((x) => x.kind !== 'ly' && x.who !== 'cadre' && !x.gone)}
+        others={blocksOf(state.settings, phase).filter((x) => x.who !== 'cadre' && !x.gone)}
         phaseLabel={phaseLabel}
         when={when}
         onWhen={setWhen}

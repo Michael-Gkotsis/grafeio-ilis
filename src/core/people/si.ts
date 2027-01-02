@@ -14,6 +14,7 @@
 import { normGreek } from '../lib/text';
 import type { BlockDef } from '../model/duty';
 import { siUnarmed } from './ranks';
+import { lyPick } from '../model/splitLy';
 import type { UserLists, SiConfig } from '../model/lists';
 export type { SiConfig } from '../model/lists';
 
@@ -167,6 +168,8 @@ function siOfRaw(p: { si?: string; siCat?: string }, lists?: UserLists): SiOf {
  */
 export interface Blk extends Pick<BlockDef, 'id' | 'armed'> {
   others?: Blk[];
+  /** Λ/Υ, Δ/Υ: the id of the first version, when `id` is a new version of it. */
+  root?: string;
 }
 /** Key of the «Λ/Υ – Δ/Υ» column in `lists.si.cells` and in the caps of a person (the id of the Λ/Υ-Δ/Υ duty). */
 export const SI_LY = 'ly';
@@ -184,21 +187,26 @@ export function siCellOf(
   b: Blk,
 ): { ok: boolean; from: 'cat' | 'row' | 'def' } {
   const c = lists?.si?.cells;
-  const vc = cat ? c?.[siRowKey(label, cat)]?.[b.id] : undefined;
+  // Λ/Υ, Δ/Υ (`others`): a version falls back to the first service, and both to the joint cell of old data
+  const cell = (row: Record<string, boolean> | undefined) =>
+    b.others ? lyPick(row, b.id, b.root || b.id) : row?.[b.id];
+  const vc = cat ? cell(c?.[siRowKey(label, cat)]) : undefined;
   if (vc != null) return { ok: vc, from: 'cat' };
-  const vr = c?.[label]?.[b.id];
+  const vr = cell(c?.[label]);
   if (vr != null) return { ok: vr, from: 'row' };
+  const armed = b.armed && siUnarmed(label, lists);
   if (b.others) {
     const any = b.others.length === 0 || b.others.some((o) => siCellOf(lists, label, cat, o).ok);
-    return { ok: any, from: 'def' };
+    return { ok: any && !armed, from: 'def' };
   }
-  return { ok: !(b.armed && siUnarmed(label, lists)), from: 'def' };
+  return { ok: !armed, from: 'def' };
 }
 /** True when the person's Σ.Ι. lets them into the duty `b`. */
 export function siAllows(p: { si?: string; siCat?: string }, b: Blk, lists?: UserLists): boolean {
   const s = siOf(p, lists);
   if (!s.known) {
-    if (b.others) return b.others.length === 0 || b.others.some((o) => siAllows(p, o, lists));
+    const armed = b.armed && siUnarmed(p.si, lists);
+    if (b.others) return !armed && (b.others.length === 0 || b.others.some((o) => siAllows(p, o, lists)));
     return !(b.armed && siUnarmed(p.si, lists));
   }
   return siCellOf(lists, s.label, s.cat, b).ok;

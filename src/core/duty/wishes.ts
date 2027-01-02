@@ -101,14 +101,17 @@ function onDay(
   other: number,
   block?: string,
 ): boolean {
-  for (const kk in g) if (kk !== k && g[kk] === other && (!block || postBy(s, kk)?.block === block)) return true;
+  // Λ/Υ and Δ/Υ are ONE service for «Όχι μαζί», as before they were two
+  const ly = !!block && postBy(s, k)?.kind === 'ly';
+  const same = (x: { block?: string; kind: string } | undefined) => x?.block === block || (ly && x?.kind === 'ly');
+  for (const kk in g) if (kk !== k && g[kk] === other && (!block || same(postBy(s, kk)))) return true;
   const fixed = s.settings.fixed || {};
   const own = postsOn(s.settings, date).some(
     (x) =>
       x.k !== k &&
       !g[x.k] &&
       fixed[x.k] === other &&
-      (!block || x.block === block) &&
+      (!block || same(x)) &&
       fixedOnDay(s, date, x.k) &&
       !dutyBlock(live(s), date, other, x, s.settings.lists),
   );

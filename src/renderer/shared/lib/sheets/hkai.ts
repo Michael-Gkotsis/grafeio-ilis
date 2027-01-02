@@ -5,6 +5,7 @@
 // Owner layer: renderer/shared/lib. Why: moved from renderer/sheets.ts (Phase 5.3c part 2b); `hkaiBack` is split into plain
 //   sections that return their rows in the order the one literal had them.
 // Covering test: test/unit.test.ts.
+import { lyName, type LyKey } from '../../../../core/duty/lySeats';
 import { dayGuards } from '../../../../core/duty/liveGuards';
 import { hkOn, fullName, type AppState } from '../../../../shared/domain';
 import { seatMap, postsOn, hkaiCounts, type Hkai } from '../../../../shared/rules';
@@ -12,7 +13,7 @@ import { absKeysOf, hkColShortOf, hkRowsOf, kolKeysOf, rankTxt } from '../../../
 import { formText, hkHeadOf, hkRowLabel } from '../../../../shared/unit';
 import { hkDate, type ISODate } from '../../../../shared/dates';
 import {
-  hkOrgans,
+  hkOrganLists,
   hkaiDiaLines,
   hkaiEgrLines,
   hkaiLeaveLines,
@@ -164,7 +165,7 @@ interface BackCtx {
   A: (k: string) => Cell;
   L: (n: number, lbl: string, v: string | Line[]) => (Cell | null)[];
   name: (pid: number) => string;
-  og: ReturnType<typeof hkOrgans>;
+  og: ReturnType<typeof hkOrganLists>;
   tx: Record<string, string>;
   egr: Line[];
   dia: Line[];
@@ -213,6 +214,17 @@ function hkaiBackStats({ v, N, A, night, day24 }: BackCtx): (Cell | null)[][] {
   ];
 }
 
+/** «Λ/Υ: …» of the day; empty when nobody is on the service. */
+function organLine(
+  s: AppState,
+  date: ISODate,
+  k: LyKey,
+  og: ReturnType<typeof hkOrganLists>,
+  name: (id: number) => string,
+): string {
+  return og[k].length ? lyName(s.settings, k, date) + ': ' + og[k].map(name).filter(Boolean).join(' / ') : '';
+}
+
 /** The duty organs on the left, the commander's decisions on the right. */
 function hkaiBackOrgans({ s, date, L, name, og, tx, egr, dia, leaves, puns, reqs }: BackCtx): (Cell | null)[][] {
   return [
@@ -220,8 +232,8 @@ function hkaiBackOrgans({ s, date, L, name, og, tx, egr, dia, leaves, puns, reqs
     [E('Αξιωματικοί:', '', 6), ...L(1, 'ΕΓΓΡΑΦΕΣ', egr)],
     [E(hkOffLine(s, date), 'w', 6), ...L(2, 'ΔΙΑΓΡΑΦΕΣ', dia)],
     [E('Υπαξιωματικοί:', '', 6), ...L(3, 'ΑΔΕΙΕΣ', leaves)],
-    [E(og.ly ? 'Λ/Υ: ' + name(og.ly) : '', 'w', 6), ...L(4, 'ΠΟΙΝΕΣ', puns)],
-    [E(og.dy ? 'Δ/Υ: ' + name(og.dy) : '', 'w', 6), ...L(5, 'ΑΙΤΗΣΕΙΣ', reqs)],
+    [E(organLine(s, date, 'ly', og, name), 'w', 6), ...L(4, 'ΠΟΙΝΕΣ', puns)],
+    [E(organLine(s, date, 'dy', og, name), 'w', 6), ...L(5, 'ΑΙΤΗΣΕΙΣ', reqs)],
     [E(dutyNcos(s, date), 'w', 6), ...L(6, 'ΛΟΙΠΑ', [tx.loi, ...hkOwnLines(s, date)].filter(Boolean).join('\n'))],
   ];
 }
@@ -261,7 +273,7 @@ export function hkaiBack(s00: AppState, date: ISODate, pools: readonly PoolOffic
   const A = (k: string) => E(acc && tx[k]?.trim() ? tx[k].trim() : 'Ø', 'b c');
   const N = (v: number) => E(v || '', 'b c');
   const tx = s.hkaiManual?.[date]?.text || {};
-  const og = hkOrgans(s, date);
+  const og = hkOrganLists(s, date);
   // όργανα υπηρεσίας (6 στήλες) αριστερά, απόφαση δεξιά: τίτλος 2 στήλες, κείμενο 6
   const L = (n: number, lbl: string, v: string | Line[]) => [
     E(n + '. ' + lbl + ':', 'bold', 2),

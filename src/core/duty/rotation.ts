@@ -6,6 +6,7 @@
 // Owner layer: core/duty (no fs, no Electron, no React); imports only from src/core.
 // Why: Nobody does the same type of service twice while someone else who is available has not done it yet.
 // Covering tests: test/rotation.test.ts, test/duty-fairness.test.ts, test/duty-fuzz*.test.ts.
+import { skipsPost } from '../model/blocks';
 import { dayGuards } from './liveGuards';
 import { needWarn } from './needRule';
 import type { ISODate } from '../lib/dates';
@@ -41,7 +42,7 @@ function allowedOn(
   let l = memo.get(y.k);
   if (!l) {
     l = people
-      .filter((p) => !fixed.has(p.id) && !(y.kind === 'ly' && p.post) && !guardUnavailable(s, date, p.id, y.k, idx))
+      .filter((p) => !fixed.has(p.id) && !skipsPost(y, p) && !guardUnavailable(s, date, p.id, y.k, idx))
       .map((p) => p.id);
     memo.set(y.k, l);
   }

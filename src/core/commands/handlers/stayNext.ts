@@ -12,7 +12,8 @@
 import { dm, type ISODate } from '../../lib/dates';
 import { shortName } from '../../model/person';
 import { personMap } from '../../duty/indexes';
-import { blocksOf } from '../../model/settingsAccess';
+import { blocksOf, rootOf } from '../../model/settingsAccess';
+import { JOINT_LY, isLyId } from '../../model/splitLy';
 import type { AppState } from '../../model/state';
 import { fillDay } from '../../duty/autofill';
 import { guardUnavailable } from '../../duty/dutyCheck';
@@ -51,7 +52,9 @@ export function handleStayNext(s: AppState, c: CommandOf<'stayNext'>, ctx: Ctx):
 
 function handle(s: AppState, c: CommandOf<'stayNext'>, ctx: Ctx): { result: Result; clash: StayClash[] } {
   if (c.date < ctx.today) throw new Error('Η περίοδος έχει ήδη αρχίσει');
-  const posts = postsOn(s.settings, c.date).filter((x) => x.block === c.block && x.stay);
+  // «ly» = both services, as a command of an older version sends it
+  const both = (id: string) => c.block === JOINT_LY && isLyId(rootOf(s.settings, id));
+  const posts = postsOn(s.settings, c.date).filter((x) => x.stay && (x.block === c.block || both(x.block!)));
   const ps = posts.length ? stayPos(posts[0].stay, c.date) : null;
   if (ps?.n !== 1) throw new Error('Η μέρα δεν είναι η πρώτη μιας περιόδου «ίδια άτομα»');
   const g0 = s.guards[c.date] || {};
@@ -91,7 +94,8 @@ function handle(s: AppState, c: CommandOf<'stayNext'>, ctx: Ctx): { result: Resu
   }
   if (!put)
     throw new Error('Κανείς δεν μπαίνει στις κενές θέσεις' + (r.warn.length ? ' (' + r.warn.join('· ') + ')' : ''));
-  const name = blocksOf(s.settings).find((b) => b.id === c.block)?.name || c.block;
+  const found = blocksOf(s.settings).find((b) => b.id === c.block)?.name;
+  const name = c.block === JOINT_LY ? 'Λ/Υ και Δ/Υ' : found || c.block;
   const result: Result = {
     state: next,
     text:

@@ -11,9 +11,9 @@
 //   seat as the reason. The screen, the header, the chips and the Excel count the same people, so they use one
 //   `WeaponInfo`.
 // Covering tests: test/weapons.test.ts, test/weaponView.test.ts, test/armed.test.ts.
+import { armBlocks } from '../duty/unarmed';
 import { dm, type ISODate } from '../lib/dates';
 import { upper } from '../lib/text';
-import { blocksOf } from '../model/settingsAccess';
 import type { AppState } from '../model/state';
 import type { Person } from '../model/person';
 import type { WeaponMove } from '../model/records';
@@ -201,7 +201,7 @@ export function weaponInfo(
   d?: ISODate,
   now?: string,
 ): WeaponInfo {
-  const blocks = (blocksOf(s.settings) || s.settings.blocks).filter((b) => !b.hidden && b.kind !== 'ly');
+  const blocks = armBlocks(s.settings);
   const unarmed = new Set<number>();
   const holders = new Map<string, Person[]>();
   const racks = new Map<string, Person[]>();

@@ -6,6 +6,7 @@
 // Owner layer: core/camp (pure).
 // Why: an id like «b1» means another service in another office, so only the NAME says which service it is here.
 // Covering test: test/camp-move-links.test.ts.
+import { splitLink } from './links';
 import { upperKey } from '../lib/text';
 import { CAMP_LIMITS } from './readCamp';
 import type { CampItem, CampLink, CampPlan } from './types';
@@ -47,7 +48,7 @@ function keptSeats(link: CampLink, here: HereService): string[] | null {
 }
 
 const linksOfPlans = (plans: readonly CampPlan[]): CampLink[] =>
-  plans.flatMap((p) => p.items.flatMap((i) => (i.links ?? []).filter(known)));
+  plans.flatMap((p) => p.items.flatMap((i) => (i.links ?? []).filter(known).flatMap(splitLink)));
 
 /** The service here with this name: the one with the same id when two have the name; null = none. */
 function hereOf(link: CampLink, choices: readonly HereService[]): HereService | null {
@@ -97,7 +98,7 @@ function mergeLinks(links: readonly CampLink[]): CampLink[] {
 function movedItem(item: CampItem, answers: ReadonlyMap<string, HereService | null>): CampItem {
   if (!item.links) return item;
   const links = mergeLinks(
-    item.links.filter(known).flatMap((link) => {
+    item.links.filter(known).flatMap(splitLink).flatMap((link) => {
       const here = answers.get(keyOf(link));
       return here ? [moved(link, here)] : [];
     }),
