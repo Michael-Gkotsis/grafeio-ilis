@@ -7,7 +7,7 @@
 import { useEffect, useMemo } from 'react';
 import { cadreSeats } from '../../../../shared/rules';
 import type { Person } from '../../../../shared/domain';
-import { canOut, outSplit, weaponsOut, type WeaponInfo } from '../../../../shared/weapons';
+import { canOut, goneOut, outSplit, weaponsOut, type WeaponInfo } from '../../../../shared/weapons';
 import type { Asset } from '../../../../core/model/assets';
 import { filterCounts } from './view';
 import { outHere, reasonChips } from './look';
@@ -17,8 +17,12 @@ import type { WeaponSelection } from './useWeaponSelection';
 /** The counts of the filter line, the reasons of «Εκτός» and the weapons out (the same number as the «Κινήσεις» tab). */
 export function useOutNumbers(base: WeaponBase, place: (p: Person) => boolean, seconds: Map<number, Asset[]>) {
   const { state, info, unit, room } = base;
-  // Out now counts also cadre in an armed duty; they have no room, so only with no unit or room filter.
-  const armPpl = useMemo(() => [...state.people, ...cadreSeats(state)], [state.people, state.cadreList]);
+  // Out now counts also cadre in an armed duty and deleted people with an open move; they have no row or room, so only
+  // with no unit or room filter.
+  const armPpl = useMemo(
+    () => [...state.people, ...cadreSeats(state), ...goneOut(state)],
+    [state.people, state.cadreList, state.gone, state.weaponLog],
+  );
   const here = useMemo(
     () => (unit === 'all' && room == null ? armPpl : state.people.filter(place)),
     [armPpl, unit, room, state.people, state.settings.rooms],
@@ -34,7 +38,11 @@ export function useOutNumbers(base: WeaponBase, place: (p: Person) => boolean, s
     () => (unit === 'all' && room == null ? weaponsOut(cadreSeats(state), info).length : 0),
     [state.cadreList, info, unit, room],
   );
-  return { counts, reasons, outN, cadreOut };
+  const goneN = useMemo(
+    () => (unit === 'all' && room == null ? goneOut(state).length : 0),
+    [state.gone, state.weaponLog, unit, room],
+  );
+  return { counts, reasons, outN, cadreOut, goneN };
 }
 
 /** The ticked people: who can go out, who is hidden by the filter, and the header tick. */

@@ -74,7 +74,7 @@ export function useWeaponList(base: WeaponBase, selection: WeaponSelection) {
   const place = (p: Person) => weaponPlace(p, unit, room, state.settings);
   // the second weapons of the register: a line under the person, read-only (they change in the register)
   const seconds = useMemo(() => secondWeapons(state), [state.people, state.cadreList, state.assets, state.settings]);
-  const { counts, reasons, outN, cadreOut } = useOutNumbers(base, place, seconds);
+  const { counts, reasons, outN, cadreOut, goneN } = useOutNumbers(base, place, seconds);
   // A seat, a weapon number or an ΑΣΜ in the search box: Enter ticks him (the rules of the old pick box).
   const hits = useMemo(() => scanFind(dq, state.people).hits, [dq, state.people]);
   const rooms = useMemo(() => roomCounts(state.people), [state.people]);
@@ -116,6 +116,7 @@ export function useWeaponList(base: WeaponBase, selection: WeaponSelection) {
     total,
     outN,
     cadreOut,
+    goneN,
     reasons,
     hits,
     hit: hitLine(hits, info, sel),

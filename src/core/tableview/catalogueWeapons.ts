@@ -35,7 +35,7 @@ const people = (c: DayCtx, test: (p: Person) => boolean): Set<number> =>
   new Set(c.c.s.people.filter(test).map((p) => p.id));
 
 const has = (p: Person): boolean => p.active && !!weaponKey(p.weapon);
-const out = (c: DayCtx, p: Person): boolean => p.active && weaponOutOf(info(c), p);
+const out = (c: DayCtx, p: Person): boolean => weaponOutOf(info(c), p);
 const reasonWord = (c: DayCtx, pid: number): string => {
   const r = outReasonOf(info(c), pid);
   return r === AUTO_KEY ? 'Ένοπλη υπηρεσία' : r === REPAIR_KEY ? 'Επισκευή ή ακινησία' : r;
