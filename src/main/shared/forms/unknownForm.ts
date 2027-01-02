@@ -39,7 +39,7 @@ const SVC_NOW =
  */
 export function knownSeats(map: FrouraMap, posts: Post[], custom: Set<string>): ReturnType<typeof seatFroura> {
   const seated = seatFroura(map, posts, custom);
-  const standard = posts.filter((post) => post.k !== 'ly' && post.k !== 'dy' && !custom.has(post.block));
+  const standard = posts.filter((post) => post.kind !== 'ly' && !custom.has(post.block));
   // seats beyond the boxes of a table (`over`) have a table too: the table grows for them
   const held = new Set([
     ...seated.seats.keys(),

@@ -28,6 +28,7 @@ import {
   type AppState,
   type Phase,
   type Post,
+  lyOff,
   type Status,
 } from '../../../shared/domain';
 import { isAway } from '../../../shared/ranks';
@@ -48,6 +49,10 @@ import { followServices } from './frouraFollow';
 import { seatFroura, extendFroura } from './frouraSeats';
 import { knownSeats } from './unknownForm';
 import { frouraName } from '../../../shared/fileNames';
+import { organNames } from '../../../core/forms/textWords';
+import { lyKeys, lyName, LY_NAMES } from '../../../core/duty/lySeats';
+import type { FrouraMap } from '../../tplmap';
+import type { Sheet } from '../excel/xlsx';
 
 /** The penalties (status PUN, not pending) that cover day `d`: the "ΤΙΜΩΡΗΜΕΝΟΙ" of the ΦΡΟΥΡΑ. */
 export function punishedOn(s: AppState, d: ISODate): Status[] {
@@ -67,6 +72,33 @@ export function absentOn(s: AppState, d: ISODate): Status[] {
       coversDay(x, d) &&
       !backBy(x, d, dutyMin(s.settings)),
   );
+}
+
+/** The lines «Λ/Υ: …» and «Δ/Υ: …» of the form: everybody on a seat of the service, «A / B». */
+function writeOrgans(
+  ws: Sheet,
+  s: AppState,
+  d: ISODate,
+  map: FrouraMap,
+  raw: (c: TCell) => string,
+  warnings: string[],
+): void {
+  const g = s.guards[d] || {};
+  for (const k of ['ly', 'dy'] as const) {
+    const cell = map[k];
+    const l = LY_NAMES[k];
+    const ids = [...new Set(lyKeys(s.settings, k).flatMap((key) => (g[key] ? [g[key]] : [])))];
+    const names = organNames(s, ids, lyLine);
+    if (!cell) {
+      if (names) warnings.push('Το έντυπο δεν έχει «' + l + ':»: ο ' + l + ' δεν γράφτηκε');
+      continue;
+    }
+    const name = lyName(s.settings, k, d);
+    const t = (raw(cell) || l + ':').replace(/\s+$/, '');
+    // the label of the form, unless the office has given the service a name of its own
+    const lab = name !== l ? name + ':' : t.includes(':') ? t.slice(0, t.indexOf(':') + 1) : t + ':';
+    ws.set(refOf(cell.c, cell.r), lab + ' ' + names);
+  }
 }
 
 /**
@@ -98,7 +130,6 @@ export async function fillFroura(
   let vals = await wb.values(name, 400, 40);
   const raw = (c: TCell) => String(vals[c.r - 1]?.[c.c - 1] ?? '');
   let map = mapFroura(vals, ws.merges(), ownNames);
-  const g = s.guards[d] || {};
   const posts = postsOf(s.settings);
   const custom = new Set(blocks.filter((b) => b.custom).map((b) => b.id));
   let seated = knownSeats(map, posts, custom); // stops on a file that is not the services form of the app
@@ -159,19 +190,7 @@ export async function fillFroura(
   });
   if (map.title) ws.set(refOf(map.title.c, map.title.r), withDate(raw(map.title), titleDate(d, true)));
   else warnings.push('Το έντυπο δεν έχει τίτλο «ΚΑΤΑΣΤΑΣΗ ΥΠΗΡΕΣΙΩΝ»: η ημερομηνία δεν γράφτηκε');
-  const p = (k: string) => (g[k] ? pm.get(g[k]) : undefined);
-  for (const [k, cell, l] of [
-    ['ly', map.ly, 'Λ/Υ'],
-    ['dy', map.dy, 'Δ/Υ'],
-  ] as const) {
-    if (!cell) {
-      if (p(k)) warnings.push('Το έντυπο δεν έχει «' + l + ':»: ο ' + l + ' δεν γράφτηκε');
-      continue;
-    }
-    const t = (raw(cell) || l + ':').replace(/\s+$/, '');
-    const lab = t.includes(':') ? t.slice(0, t.indexOf(':') + 1) : t + ':';
-    ws.set(refOf(cell.c, cell.r), lab + ' ' + (p(k) ? lyLine(p(k)!) : ''));
-  }
+  writeOrgans(ws, s, d, map, raw, warnings);
   const pos: Record<string, string> = {};
   seats.forEach((st, k) => {
     pos[k] = st.ref;
@@ -283,7 +302,8 @@ export async function fillFroura(
     }
   }
   // switched-off services leave the form (Michael 24/11); renamed titles, spare numbers: frouraFollow.ts (main #432); an own form: the sheet («ΦΡΟΥΡΑ ΣΒΕΝ») takes its name
-  const dropped = await dropHiddenBlocks(wb, ws, name, map, seats, blocks, down, followServices(ws, map, seats, posts, blocks, phaseBase(s.settings, phase), vals, tplMerges, down));
+  const lines = (['ly', 'dy'] as const).filter((k) => lyOff(s.settings, k, phase, d));
+  const dropped = await dropHiddenBlocks(wb, ws, name, map, seats, blocks, lines, down, followServices(ws, map, seats, posts, blocks, phaseBase(s.settings, phase), vals, tplMerges, down));
   const base = phaseBase(s.settings, phase);
   const shName =
     base !== phase && name === 'ΦΡΟΥΡΑ ' + PHASE_NAME[base]

@@ -8,10 +8,10 @@
 // Why: no measure is rewritten here: each calls the same counter as the screen that shows it, so the numbers are
 //   equal. The list is one function (the catalogue grows by adding a line) and is built once per settings object.
 // Covering tests: test/note-only.test.ts, test/report-blank-tags.test.ts, test/values.test.ts.
+import { countedServices, lyTogether } from '../duty/lySeats';
 import { kolColsOf } from '../model/kol';
 import { isWaiting } from '../model/records';
 import { TYPES, TYPE_KEYS, type TypeKey } from '../model/status';
-import { blocksOf } from '../model/settingsAccess';
 import type { AppState } from '../model/state';
 import { absKeysOf, HK_A, HK_K, hkColsOf, hkRowList, kolKeysOf } from '../people/hkRows';
 import { strengthOn } from '../duty/indexes';
@@ -273,7 +273,7 @@ export function metricsOf(s: AppState): Metric[] {
       ),
     );
   // ---- Duties of the day (guards + dutyLog of the day)
-  const picks = (c: VCtx) => memo(c, 'picks', () => dutyPicks(c.s, c.d));
+  const picks = (c: VCtx) => memo(c, 'picks', () => lyTogether(dutyPicks(c.s, c.d)));
   const guard = (c: VCtx) => c.s.guards?.[c.d] || {};
   const filled = (c: VCtx, f: (p: ReturnType<typeof postsOn>[number]) => boolean) =>
     postsOn(c.s.settings, c.d).filter((p) => f(p) && guard(c)[p.k] != null).length;
@@ -315,13 +315,13 @@ export function metricsOf(s: AppState): Metric[] {
       (c) => postsOn(c.s.settings, c.d).filter((p) => p.armed).length - filled(c, (p) => p.armed),
     ),
   );
-  for (const b of (blocksOf(s.settings) || s.settings.blocks).filter((x) => !x.hidden)) {
+  for (const b of countedServices(s.settings)) {
     m.push(
       S('duty.b:' + b.id, G.duty, b.name + ' (άτομα)', (c) =>
         pidKeys(
           c,
           picks(c)
-            .filter((x) => x.block === b.id)
+            .filter((x) => b.blocks.has(x.block))
             .flatMap((x) => x.pids),
         ),
       ),
@@ -331,7 +331,7 @@ export function metricsOf(s: AppState): Metric[] {
         'duty.be:' + b.id,
         G.duty,
         b.name + ' (κενές θέσεις)',
-        (c) => postsOn(c.s.settings, c.d).filter((p) => p.block === b.id).length - filled(c, (p) => p.block === b.id),
+        (c) => postsOn(c.s.settings, c.d).filter((p) => b.blocks.has(p.block)).length - filled(c, (p) => b.blocks.has(p.block)),
       ),
     );
   }

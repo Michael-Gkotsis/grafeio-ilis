@@ -18,13 +18,15 @@ import { phaseBlocks, rootOf } from '../model/settingsAccess';
 import type { AppState } from '../model/state';
 import { guestBlock } from '../esso/guests';
 import { needBlock } from './needRule';
-import { type Blk, SI_LY, siAllows, siOf } from '../people/si';
+import { type Blk, siAllows, siOf } from '../people/si';
+import { LY_IDS } from '../model/splitLy';
 
 /**
  * A column of the «Ποιος κάνει τι» table (Υπηρεσίες): the kinds of duty of the form (θαλαμοφύλακας, οπλοφύλακας,
  * σκοπιά, μαγειρεία, ΤΑΕ) and each own duty separately (πύλη…), from all the forms together (ΣΒΕΝ, ΣΠΕΝ, the user's
- * own), then one column «Λ/Υ – Δ/Υ» (key `ly`). Not the hidden ones. A new duty becomes a column by itself. The data is
- * the same as the file «Δυνατότητα υπηρεσιών» (`s.caps`), except `ly` (and `none`): the file has no column for them.
+ * own), then one column each for Λ/Υ (`ly1`) and Δ/Υ (`dy1`). Not the hidden ones. A new duty becomes a column by
+ * itself. The data is the same as the file «Δυνατότητα υπηρεσιών» (`s.caps`), except these two (and `none`): the file
+ * has no column for them.
  * @decision Michael 18/10: «Ποιος κάνει τι».
  */
 export interface CapCol {
@@ -54,12 +56,12 @@ export function capCols(st: Settings): CapCol[] {
   if (out) return out;
   const kinds = new Map<DutyKind, CapCol>();
   const own = new Map<string, CapCol>();
-  const ly: CapCol = { key: 'ly', kind: 'ly', label: LY_LABEL, short: LY_LABEL, armed: false, phases: [] };
+  const ly = new Map<string, CapCol>();
   for (const [ph, bs] of phaseBlocks(st))
     for (const b of bs) {
       if (b.hidden) continue;
       if (b.kind === 'ly') {
-        if (!ly.phases.includes(ph)) ly.phases.push(ph);
+        lyCol(st, ly, b, ph);
         continue;
       }
       const m = b.custom ? own : kinds;
@@ -93,10 +95,20 @@ export function capCols(st: Settings): CapCol[] {
   out = [
     ...CAP_KINDS.filter(([k]) => kinds.has(k)).map(([k]) => kinds.get(k)!),
     ...own.values(),
-    ...(ly.phases.length ? [ly] : []),
+    ...LY_IDS.flatMap((id) => (ly.has(id) ? [ly.get(id)!] : [])),
   ];
   colsIdx.set(st, out);
   return out;
+}
+
+// The column of Λ/Υ or Δ/Υ: one for all the sets and versions, with the name of the first one found
+function lyCol(st: Settings, cols: Map<string, CapCol>, b: BlockDef, ph: Phase): void {
+  const id = rootOf(st, b.id);
+  let c = cols.get(id);
+  if (!c)
+    cols.set(id, (c = { key: id as CapKey, kind: 'ly', label: b.name, short: b.name, armed: false, phases: [] }));
+  if (b.armed) c.armed = true;
+  if (!c.phases.includes(ph)) c.phases.push(ph);
 }
 
 /**
@@ -109,25 +121,24 @@ export interface CapCell {
   why: string;
 }
 
-const lyIdx = new WeakMap<Settings, Blk>();
+const lyIdx = new WeakMap<Settings, Blk[]>();
 
 /**
- * The «Λ/Υ – Δ/Υ» column of the Σ.Ι. table as a duty (`siAllows` / `siCellOf` take it like any other): its default
- * reads the other duties of both forms. Cached per settings object.
+ * Λ/Υ or Δ/Υ (`id` = its block id) in the Σ.Ι. table, as a duty (`siAllows` / `siCellOf` take it like any other): its
+ * default reads the other duties of both forms, and an armed one also the rule of the unarmed. The others are cached
+ * per settings object.
  */
-export function lyBlk(st: Settings): Blk {
-  let b = lyIdx.get(st);
-  if (!b) {
-    b = { id: SI_LY, armed: false, others: allBlocks(st).filter((x) => !x.hidden && x.kind !== 'ly') };
-    lyIdx.set(st, b);
-  }
-  return b;
+export function lyBlk(st: Settings, id: string, armed = false): Blk {
+  let others = lyIdx.get(st);
+  if (!others) lyIdx.set(st, (others = allBlocks(st).filter((x) => !x.hidden && x.kind !== 'ly')));
+  return { id, root: rootOf(st, id), armed, others };
 }
 
 /** The reason a person does not do a column by default (post or Σ.Ι.), or null. */
 export function capDefault(s: AppState, p: Person, col: CapCol): string | null {
   // Λ/Υ-Δ/Υ: a post holder enters only by hand (the fill never picks him, as before): not a «does not do» here
-  if (col.kind === 'ly') return p.post || siAllows(p, lyBlk(s.settings), s.settings.lists) ? null : lySi(s, p);
+  if (col.kind === 'ly')
+    return p.post || siAllows(p, lyBlk(s.settings, col.key, col.armed), s.settings.lists) ? null : lySi(s, p);
   if (col.block)
     return p.post
       ? 'Πόστο: ' + p.post
@@ -147,7 +158,8 @@ const lySi = (s: AppState, p: Person) => 'Σ.Ι. ' + siOf(p, s.settings.lists).t
 
 /** The cell of a person in a column: the sergeant's setting first, then the default. */
 export function capCell(s: AppState, p: Person, col: CapCol): CapCell {
-  const v = manOf(s.caps[p.id] || {}, col.block && rootOf(s.settings, col.block.id), col.kind, !!col.block);
+  const block = col.kind === 'ly' ? col.key : col.block && rootOf(s.settings, col.block.id);
+  const v = manOf(s.caps[p.id] || {}, block, col.kind, !!col.block);
   if (typeof v === 'string') return { on: false, src: 'man', why: v };
   const def = capDefault(s, p, col);
   if (def) return v === null ? { on: true, src: 'force', why: def } : { on: false, src: 'auto', why: def };
@@ -196,8 +208,8 @@ export const noDutySet = (s: AppState, pid: number): boolean => typeof s.caps[pi
 
 /**
  * Like the capability of the duties: the auto-fill does not put him, by hand he enters only with a reason (null = may
- * enter). Order: a day off, the switch «Καμία υπηρεσία», the sergeant's cell of the duty, the post, the Σ.Ι. Λ/Υ-Δ/Υ
- * has its own column; a post holder is not blocked there (he enters by hand only, as before).
+ * enter). Order: a day off, the switch «Καμία υπηρεσία», guests, own fields, the sergeant's cell of the duty, the post,
+ * the Σ.Ι. Λ/Υ and Δ/Υ go the same way; only a post holder is not blocked there (`skipsPost` keeps the fill away).
  * @decision Michael 6/12: «Λ/Υ – Δ/Υ» column and «Καμία υπηρεσία» switch.
  */
 export function capBlock(s: AppState, date: ISODate, pid: number, post?: Post | null): string | null {
@@ -205,7 +217,7 @@ export function capBlock(s: AppState, date: ISODate, pid: number, post?: Post | 
   if (off) return off;
   if (!post) return null;
   if (noDutySet(s, pid)) return NONE_WHY;
-  if (post.kind === 'ly') return lyBlock(s, pid);
+  const ly = post.kind === 'ly';
   const b = post.block ? allBlocks(s.settings).find((x) => x.id === post.block) : undefined;
   // PD.2a: a guest ΕΣΣΟ soldier only takes a service shared with the ΕΣΣΟ (the early return costs nothing with the switch off)
   if (s.settings.centreToo && b?.who !== 'cadre') {
@@ -216,7 +228,8 @@ export function capBlock(s: AppState, date: ISODate, pid: number, post?: Post | 
   const miss = needBlock(s, date, pid, post);
   if (miss) return miss;
   const custom = !!b?.custom;
-  const no = (why: string) => 'Δεν κάνει ' + (custom ? b!.name : CAP_ACC[post.kind] || post.kind) + ' (' + why + ')';
+  const what = custom || (ly && b) ? b!.name : CAP_ACC[post.kind] || post.kind;
+  const no = (why: string) => 'Δεν κάνει ' + what + ' (' + why + ')';
   // the person's «Δυνατότητα υπηρεσιών»: «does not do» with a reason, or an explicit «does» (null) that wins over the
   // post and the Σ.Ι.
   const man = manOf(s.caps[pid] || {}, rootOf(s.settings, post.block), post.kind, custom);
@@ -224,22 +237,13 @@ export function capBlock(s: AppState, date: ISODate, pid: number, post?: Post | 
   if (man === null) return null;
   const p = personMap(s.people).get(pid);
   if (!p) return null;
-  if (p.post) return no('Πόστο: ' + p.post);
+  // a post holder enters Λ/Υ and Δ/Υ by hand (the fill skips him: `skipsPost`)
+  if (p.post) return ly ? null : no('Πόστο: ' + p.post);
   // Σ.Ι.: per duty (Ρυθμίσεις › Σ.Ι.)
-  return siAllows(p, { id: post.block, armed: post.armed }, s.settings.lists)
+  const blk = ly ? lyBlk(s.settings, post.block, post.armed) : { id: post.block, armed: post.armed };
+  return siAllows(p, blk, s.settings.lists)
     ? null
     : no('Σ.Ι. ' + siOf(p, s.settings.lists).text);
-}
-
-/** The «Λ/Υ – Δ/Υ» check: the sergeant's cell, then the Σ.Ι. (a post holder is never blocked here). */
-function lyBlock(s: AppState, pid: number): string | null {
-  const no = (why: string) => 'Δεν κάνει ' + LY_LABEL + ' (' + why + ')';
-  const man = s.caps[pid]?.ly;
-  if (man) return no(man);
-  if (man === null) return null;
-  const p = personMap(s.people).get(pid);
-  if (!p || p.post) return null;
-  return siAllows(p, lyBlk(s.settings), s.settings.lists) ? null : no(lySi(s, p));
 }
 
 /** Greek name of a duty kind. */

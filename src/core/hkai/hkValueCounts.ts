@@ -8,6 +8,7 @@
 // Why: Michael 15/12 (mockup C13). The row of each person is the one `hkaiClassify` gives, so the numbers line up with the
 //   paper; soldiers and cadre members with a row are counted, a person with no row is not.
 // Covering test: test/pc6b-cols.test.ts.
+import { svcIds } from '../model/splitLy';
 import { ruleReady } from '../conds/valueRule';
 import type { ISODate } from '../lib/dates';
 import { postBy } from '../duty/posts';
@@ -28,9 +29,10 @@ const same = (a: string | null | undefined, b: string): boolean => !!a && itemKe
 /** The soldiers on a seat of the duty `block` on `day`. */
 function onDuty(s: AppState, day: ISODate, block: string): Set<number> {
   const seats = dayGuards(s, day) || {};
+  const ids = svcIds(block);
   return new Set(
     Object.entries(seats)
-      .filter(([seat]) => postBy(s, seat)?.block === block)
+      .filter(([seat]) => ids.includes(postBy(s, seat)?.block ?? ''))
       .map(([, pid]) => Number(pid)),
   );
 }

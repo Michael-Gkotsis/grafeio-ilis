@@ -184,7 +184,7 @@ export function rowBadges(b: BlockDef, weapons = true, ownFields?: OwnField[]): 
   if (weapons && b.armed && b.armWeapon === 'post') out.push({ text: 'όπλο της θέσης', tone: 'outline' });
   if (b.armed && unarmed > 0)
     out.push({ ...unarmedSeatsBadge(b, unarmed), tone: 'outline' });
-  if (b.need?.list.length && b.kind !== 'ly') out.push({ text: needText({ ownFields }, b.need), tone: 'info' });
+  if (b.need?.list.length) out.push({ text: needText({ ownFields }, b.need), tone: 'info' });
   if (b.stay)
     out.push({
       text: 'ίδια άτομα ' + b.stay.days + ' μέρες' + (b.stay.at ? ' · αλλαγή ' + b.stay.at : ''),

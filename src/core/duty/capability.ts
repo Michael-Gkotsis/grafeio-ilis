@@ -7,6 +7,7 @@
 // Why: Two one-off migrations (settings.rev 6 and 7) are written here as pure functions of the settings, so the old
 //   data keeps its meaning.
 // Covering tests: test/who-does.test.ts, test/excel-caps.test.ts, test/rules.test.ts.
+import { lyPick } from '../model/splitLy';
 import { personMap } from './indexes';
 import { allPosts } from './posts';
 import { DEFAULT_BLOCKS, DEFAULT_BLOCKS_SPEN } from '../model/defaultBlocks';
@@ -82,7 +83,11 @@ export const manOf = (
   block: string | undefined,
   kind: DutyKind,
   custom: boolean,
-): string | null | undefined => (custom && block ? own[('b:' + block) as CapKey] : own[kind]);
+): string | null | undefined => {
+  // Λ/Υ and Δ/Υ: each has its own key (`block` = `ly1` / `dy1`), with the joint key of old data behind it
+  if (kind === 'ly' && block) return lyPick(own as Record<string, string | null>, block);
+  return custom && block ? own[('b:' + block) as CapKey] : own[kind];
+};
 
 /**
  * One-off migration (settings.rev 6): what held for an own duty through its kind (e.g. «δεν κάνει μαγειρεία» also for

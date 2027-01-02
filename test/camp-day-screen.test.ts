@@ -130,7 +130,7 @@ describe('the side panel', () => {
     await click(btn('Βάλε άτομο'));
     expect(p.onPick).toHaveBeenCalledWith('th2');
     await click(btn("Βάλ' το"));
-    expect(p.onPlace).toHaveBeenCalledWith(expect.objectContaining({ id: 'ly' }));
+    expect(p.onPlace).toHaveBeenCalledWith(expect.objectContaining({ id: 'ly1' }));
   });
   it('shows a chosen place, and Esc or a second press takes it away', async () => {
     const p = await show();

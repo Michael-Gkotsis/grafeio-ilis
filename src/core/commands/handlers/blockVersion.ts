@@ -65,14 +65,13 @@ export function copyWhoAnswers(
 
 /**
  * Handler of the command `blockVersion`.
- * @throws for the Λ/Υ-Δ/Υ, a deleted duty, a day that is not tomorrow or later, or out of the duty's days
+ * @throws for a deleted duty, a day that is not tomorrow or later, or out of the duty's days
  */
 export function handleBlockVersion(s: AppState, c: CommandOf<'blockVersion'>, ctx: Ctx): Result {
   const list = blocksOf(s.settings, c.phase);
   const i = list.findIndex((x) => x.id === c.id);
   const b = list[i];
   if (!b || b.gone) throw new Error('Δεν βρέθηκε η υπηρεσία');
-  if (b.kind === 'ly') throw new Error('Ο Λ/Υ και ο Δ/Υ δεν έχουν εκδόσεις');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(c.from)) throw new Error('Η μέρα δεν είναι σωστή');
   if (c.from <= ctx.today)
     throw new Error('Η νέα έκδοση ξεκινά από αύριο και μετά (οι περασμένες υπηρεσίες δεν αλλάζουν)');

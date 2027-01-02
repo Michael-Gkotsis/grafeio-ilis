@@ -17,12 +17,24 @@ import { phaseDelWhy } from '../phases';
 import { dropFutureGuards } from '../guards';
 import { dropServiceRows, svcRefOf } from '../../excel-in/cellMapDrop';
 import type { StoredCellMap } from '../../model/cellMapStore';
+import { lyHidden } from '../blocks';
+import { JOINT_LY, splitLy } from '../../model/splitLy';
 
-/** A duty (or the Λ/Υ-Δ/Υ block) as deleted: hidden, without keep, with the day it was deleted. */
+/** A duty as deleted: hidden, without keep, with the day it was deleted. */
 const goneBlock = (b: BlockDef, day: ISODate): BlockDef => {
   const { keep: _k, ...r } = b;
   return { ...r, hidden: true, gone: day, posts: b.posts.map((p) => ({ ...p })) };
 };
+/** Λ/Υ or Δ/Υ as deleted: the marks go on the service and on its seats (an older version reads only the seats). */
+const goneLy = (b: BlockDef, day: ISODate): BlockDef => ({
+  ...goneBlock(b, day),
+  posts: b.posts.map((p) => ({ ...p, hidden: true, gone: day })),
+});
+/** Λ/Υ or Δ/Υ by the key of one of its seats: how an older version names it (`id: 'ly'` with `k`). */
+const lyOf = (list: BlockDef[], k: string | undefined): BlockDef | undefined =>
+  k ? list.find((x) => x.kind === 'ly' && x.posts.some((p) => p.k === k)) : undefined;
+const noLy = (k: string) => new Error('Δεν βρέθηκε ο ' + (k === 'ly' ? 'Λ/Υ' : 'Δ/Υ'));
+const goneSeat = (b: BlockDef, k?: string) => !!b.gone || !!b.posts.find((p) => p.k === k)?.gone;
 /** «, βγήκε 1 υπηρεσία από αύριο και μετά» or «, βγήκαν N υπηρεσίες …»; '' when none left. */
 const goneTxt = (gone: number) =>
   gone ? ', ' + (gone === 1 ? 'βγήκε 1 υπηρεσία' : 'βγήκαν ' + gone + ' υπηρεσίες') + ' από αύριο και μετά' : '';
@@ -54,7 +66,8 @@ export function handleDelPhase(s: AppState, c: CommandOf<'delPhase'>, ctx: Ctx):
   if (!f) throw new Error('Η ΣΒΕΝ και η ΣΠΕΝ δεν διαγράφονται (μόνο «Κρύψε»)');
   const why = phaseDelWhy(s, c.id);
   if (why) throw new Error(why);
-  const mine = new Set(f.blocks.flatMap((b) => b.posts.map((p) => p.k)));
+  const blocks = splitLy(f.blocks);
+  const mine = new Set(blocks.flatMap((b) => b.posts.map((p) => p.k)));
   for (const b of everyBlock({ ...s.settings, phases: (s.settings.phases || []).filter((x) => x.id !== c.id) }))
     for (const p of b.posts) mine.delete(p.k);
   const used = mine.size > 0 && Object.values(s.guards).some((g) => Object.keys(g).some((k) => mine.has(k)));
@@ -66,7 +79,7 @@ export function handleDelPhase(s: AppState, c: CommandOf<'delPhase'>, ctx: Ctx):
     };
   const { guards, gone } = dropFrom(s, ctx, mine);
   const phases = s.settings.phases!.map((x) =>
-    x.id === c.id ? { ...x, gone: ctx.today, blocks: x.blocks.map((b) => goneBlock(b, ctx.today)) } : x,
+    x.id === c.id ? { ...x, gone: ctx.today, blocks: blocks.map((b) => goneBlock(b, ctx.today)) } : x,
   );
   return {
     state: { ...s, guards, settings: { ...s.settings, phases } },
@@ -111,83 +124,66 @@ function dropMaps(s: AppState, phase: Phase, list: BlockDef[], id: string) {
   const bits = [rows ? lines(rows, 'βγήκε', 'βγήκαν') : '', hid ? lines(hid, 'κρύφτηκε', 'κρύφτηκαν') : ''].filter(Boolean);
   return { maps, text: ' · έντυπο μονάδας: ' + bits.join(', ') };
 }
-/** Handler of the command `delBlock`: a duty, or (with `k`) the Λ/Υ or Δ/Υ alone. */
+/** Handler of the command `delBlock`: a duty; `k` = Λ/Υ or Δ/Υ by its seat, as an older version sends it. */
 export function handleDelBlock(s: AppState, c: CommandOf<'delBlock'>, ctx: Ctx): Result {
   const list = blocksOf(s.settings, c.phase);
-  const b = list.find((x) => x.id === c.id);
+  const b = lyOf(list, c.k) ?? list.find((x) => x.id === c.id);
+  if (c.k && (!b || goneSeat(b, c.k))) throw noLy(c.k);
+  if (!c.k && c.id === JOINT_LY) throw new Error('Ο Λ/Υ και ο Δ/Υ διαγράφονται ένας-ένας');
   if (!b || b.gone) throw new Error('Δεν βρέθηκε η υπηρεσία');
-  let nb: BlockDef;
-  let name = b.name;
-  let keys: string[];
-  if (c.k) {
-    // the Λ/Υ or Δ/Υ alone: its post is hidden and keeps the day it was deleted
-    const p = b.kind === 'ly' ? b.posts.find((x) => x.k === c.k) : undefined;
-    if (!p || p.gone) throw new Error('Δεν βρέθηκε ο ' + (c.k === 'ly' ? 'Λ/Υ' : 'Δ/Υ'));
-    nb = { ...b, posts: b.posts.map((x) => (x.k === c.k ? { ...x, hidden: true, gone: ctx.today } : x)) };
-    name = p.label;
-    keys = [p.k];
-  } else {
-    if (b.kind === 'ly') throw new Error('Ο Λ/Υ και ο Δ/Υ διαγράφονται ένας-ένας');
-    nb = goneBlock(b, ctx.today);
-    keys = b.posts.map((x) => x.k);
-  }
+  const nb = b.kind === 'ly' ? goneLy(b, ctx.today) : goneBlock(b, ctx.today);
+  const keys = b.posts.map((x) => x.k);
   // its duties from tomorrow on go away (as for «Ανενεργή»); past ones stay in the check, with their codes
   const { guards, gone } = dropFutureGuards(s, ctx, c.phase, new Set(keys));
-  const maps = c.rows === 'drop' && !c.k ? dropMaps(s, c.phase, list, c.id) : null;
+  const maps = c.rows === 'drop' && !c.k ? dropMaps(s, c.phase, list, b.id) : null;
   const settings = withBlocks(
     s.settings,
     c.phase,
-    list.map((x) => (x.id === c.id ? nb : x)),
+    list.map((x) => (x.id === b.id ? nb : x)),
   );
   return {
     state: { ...s, guards, settings: maps ? { ...settings, cellMaps: maps.maps } : settings },
     text:
-      'ΦΡΟΥΡΑ ' + phaseName(s.settings, c.phase) + ': διαγράφηκε η υπηρεσία ' + name + goneTxt(gone) + (maps?.text || ''),
+      'ΦΡΟΥΡΑ ' +
+      phaseName(s.settings, c.phase) +
+      ': διαγράφηκε η υπηρεσία ' +
+      b.name +
+      goneTxt(gone) +
+      (maps?.text || ''),
     files: [],
   };
 }
-/** Handler of the command `restoreBlock`: a deleted duty (or the Λ/Υ or Δ/Υ) comes back as it was. */
+/** Handler of the command `restoreBlock`: a deleted duty comes back as it was (`k`: as for `delBlock`). */
 export function handleRestoreBlock(s: AppState, c: CommandOf<'restoreBlock'>): Result {
   const list = blocksOf(s.settings, c.phase);
-  const b = list.find((x) => x.id === c.id);
-  if (!b || (c.k ? !b.posts.find((x) => x.k === c.k)?.gone : !b.gone))
-    throw new Error('Δεν βρέθηκε διαγραμμένη υπηρεσία');
+  const b = lyOf(list, c.k) ?? list.find((x) => x.id === c.id);
+  if (!b || (c.k ? !goneSeat(b, c.k) : !b.gone)) throw new Error('Δεν βρέθηκε διαγραμμένη υπηρεσία');
   const bare = <T extends { gone?: ISODate; hidden?: boolean }>({ gone: _g, hidden: _h, ...r }: T) => r;
-  const nb: BlockDef = c.k ? { ...b, posts: b.posts.map((x) => (x.k === c.k ? bare(x) : x)) } : (bare(b) as BlockDef);
+  const back = bare(b) as BlockDef;
+  const nb: BlockDef = b.kind === 'ly' ? { ...back, posts: b.posts.map((x) => bare(x)) } : back;
   return {
     state: {
       ...s,
       settings: withBlocks(
         s.settings,
         c.phase,
-        list.map((x) => (x.id === c.id ? nb : x)),
+        list.map((x) => (x.id === b.id ? nb : x)),
       ),
     },
-    text:
-      'ΦΡΟΥΡΑ ' +
-      phaseName(s.settings, c.phase) +
-      ': ξαναμπήκε η υπηρεσία ' +
-      (c.k ? (c.k === 'ly' ? 'Λ/Υ' : 'Δ/Υ') : b.name),
+    text: 'ΦΡΟΥΡΑ ' + phaseName(s.settings, c.phase) + ': ξαναμπήκε η υπηρεσία ' + b.name,
     files: [],
   };
 }
-/** Handler of the command `setLyPost`: the Λ/Υ or Δ/Υ alone, inactive (hidden) or active. */
+/** Handler of the command `setLyPost` (sent by an older version): Λ/Υ or Δ/Υ inactive or active. */
 export function handleSetLyPost(s: AppState, c: CommandOf<'setLyPost'>, ctx: Ctx): Result {
   const list = blocksOf(s.settings, c.phase);
-  const b = list.find((x) => x.kind === 'ly' && x.posts.some((p) => p.k === c.k));
-  const p = b?.posts.find((x) => x.k === c.k);
-  if (!b || !p) throw new Error('Δεν βρέθηκε ο ' + (c.k === 'ly' ? 'Λ/Υ' : 'Δ/Υ'));
-  if (p.gone) throw new Error('Έχει διαγραφεί');
-  if (!!p.hidden === c.hidden) return { state: s, text: '', files: [] };
-  const nb: BlockDef = {
-    ...b,
-    posts: b.posts.map((x) => {
-      if (x.k !== c.k) return x;
-      const { hidden: _h, ...r } = x;
-      return c.hidden ? { ...r, hidden: true } : r;
-    }),
-  };
-  const { guards, gone } = c.hidden ? dropFutureGuards(s, ctx, c.phase, new Set([c.k])) : { guards: s.guards, gone: 0 };
+  const b = lyOf(list, c.k);
+  if (!b) throw noLy(c.k);
+  if (goneSeat(b, c.k)) throw new Error('Έχει διαγραφεί');
+  if (!!b.hidden === c.hidden) return { state: s, text: '', files: [] };
+  const nb = lyHidden(b, c.hidden);
+  const keys = new Set(b.posts.map((p) => p.k));
+  const { guards, gone } = c.hidden ? dropFutureGuards(s, ctx, c.phase, keys) : { guards: s.guards, gone: 0 };
   return {
     state: {
       ...s,
@@ -202,7 +198,7 @@ export function handleSetLyPost(s: AppState, c: CommandOf<'setLyPost'>, ctx: Ctx
       'ΦΡΟΥΡΑ ' +
       phaseName(s.settings, c.phase) +
       ', ' +
-      p.label +
+      b.name +
       ': ' +
       (c.hidden ? 'ανενεργός' + goneTxt(gone) : 'ενεργός'),
     files: [],

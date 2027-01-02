@@ -33,9 +33,12 @@ import {
   setBlockFlags,
   usedKeys,
   fillCodes,
+  lyHidden,
   shapeTxt,
 } from '../blocks';
 import { dropFutureGuards } from '../guards';
+import { editJointLy } from './editJointLy';
+import { JOINT_LY } from '../../model/splitLy';
 import { mapsForCopy } from '../phaseMaps';
 import { svcFromForCopy } from '../../forms/svcSource';
 
@@ -117,7 +120,7 @@ function withNewCodes(s: AppState, b: BlockDef, codes?: string[]): BlockDef {
 }
 /** PD.1: the unarmed seats of an armed new service (`unarmedAt`: indexes in the order of the seats). */
 function newUnarmed(posts: PostDef[], c: CommandOf<'addBlock'>): PostDef[] {
-  if (!c.armed || c.kind === 'ly' || c.who === 'cadre' || !c.unarmedAt?.length) return posts;
+  if (!c.armed || c.who === 'cadre' || !c.unarmedAt?.length) return posts;
   const at = new Set(c.unarmedAt);
   return posts.map((p, i) => (at.has(i) ? { ...p, unarmed: true } : p));
 }
@@ -134,29 +137,31 @@ export function handleAddBlock(s: AppState, c: CommandOf<'addBlock'>, ctx: Ctx):
       .replace(/[^a-z0-9]/gi, '')
       .slice(0, 8);
   const sh = blockShift(c.shift, n);
+  // a copy of Λ/Υ or Δ/Υ is an ordinary own service: there is no third one of them
+  const kind = c.kind === 'ly' ? 'other' : c.kind || 'other';
   // every own service counts as its own (Michael, 22/10): kind «άλλη», with its own column in the check and in the
   // order numbers × people (Michael, 4/11): same shape as the edit (reshapeBlock)
   const seed: BlockDef = {
     id,
-    kind: c.kind || 'other',
+    kind,
     name,
     armed: c.armed,
     custom: true,
     ...(c.armed && c.armWeapon === 'post' ? { armWeapon: 'post' as const } : {}),
-    ...(!c.armed && c.only === 'unarmed' && c.kind !== 'ly' && c.who !== 'cadre' ? { only: 'unarmed' as const } : {}),
+    ...(!c.armed && c.only === 'unarmed' && c.who !== 'cadre' ? { only: 'unarmed' as const } : {}),
     // PD.2a: «Μοιράζεται με την ΕΣΣΟ»
-    ...(c.essoShare && c.kind !== 'ly' && c.who !== 'cadre' ? { essoShare: true as const } : {}),
+    ...(c.essoShare && c.who !== 'cadre' ? { essoShare: true as const } : {}),
     // PD.1: «Χαλαρά» armed seats and «Αυστηρά» unarmed seats of an armed duty of soldiers
-    ...(c.armed && c.armLoose && c.kind !== 'ly' && c.who !== 'cadre' ? { armLoose: true as const } : {}),
-    ...(c.armed && c.unarmedStrict && c.unarmedAt?.length && c.kind !== 'ly' && c.who !== 'cadre'
+    ...(c.armed && c.armLoose && c.who !== 'cadre' ? { armLoose: true as const } : {}),
+    ...(c.armed && c.unarmedStrict && c.unarmedAt?.length && c.who !== 'cadre'
       ? { unarmedStrict: true as const }
       : {}),
-    ...(hkColFor(c.kind || 'other', c.hkCol, s.settings.lists)
-      ? { hkCol: hkColFor(c.kind || 'other', c.hkCol, s.settings.lists) }
+    ...(hkColFor(kind, c.hkCol, s.settings.lists)
+      ? { hkCol: hkColFor(kind, c.hkCol, s.settings.lists) }
       : {}),
     posts: [{ k: id + '_1', label: name, short: name, hrs: c.hrs.trim() || 'ημέρα' }],
   };
-  const need = c.kind === 'ly' ? undefined : needFor(s, c.need);
+  const need = needFor(s, c.need);
   const b: BlockDef = {
     ...seed,
     ...(need ? { need } : {}),
@@ -192,16 +197,16 @@ export function handleAddBlock(s: AppState, c: CommandOf<'addBlock'>, ctx: Ctx):
 }
 /** Handler of the command `editBlock`. */
 export function handleEditBlock(s: AppState, c: CommandOf<'editBlock'>, ctx: Ctx): Result {
-  // Edit of a service (Michael, 4/11: all except Λ/Υ-Δ/Υ): name, numbers, people per number, hours, codes, shifts,
+  // Edit of a service (Michael, 4/11; Λ/Υ and Δ/Υ too, 2/1/2027): name, numbers, people per number, hours, codes, shifts,
   // armed, active, weapon
   const list = [...blocksOf(s.settings, c.phase)];
   const i = list.findIndex((x) => x.id === c.id);
+  if (i < 0 && c.id === JOINT_LY) return editJointLy(s, c);
   if (i < 0 || list[i].gone) throw new Error(i < 0 ? 'Δεν βρέθηκε η υπηρεσία' : 'Η υπηρεσία έχει διαγραφεί');
   const b = list[i];
-  const ly = b.kind === 'ly';
   if (c.move) {
     const j = i + c.move;
-    if (j < 0 || j >= list.length || list[j].kind === 'ly' || b.kind === 'ly') return { state: s, text: '', files: [] };
+    if (j < 0 || j >= list.length) return { state: s, text: '', files: [] };
     [list[i], list[j]] = [list[j], list[i]];
     return {
       state: { ...s, settings: withBlocks(s.settings, c.phase, list) },
@@ -209,40 +214,36 @@ export function handleEditBlock(s: AppState, c: CommandOf<'editBlock'>, ctx: Ctx
       files: [],
     };
   }
-  const name = (!ly && c.name.trim()) || b.name;
+  const name = c.name.trim() || b.name;
   let posts = b.posts.map((p) =>
     p.rot == null && c.hrs[p.k] != null ? { ...p, hrs: c.hrs[p.k].trim() || 'ημέρα' } : p,
   );
-  if (!ly) {
-    const was = blockShape(b);
-    // the posts that are left over are hidden (not deleted), so that their history is not lost; growing again, the same
-    // ones come back
-    posts = reshapeBlock(
-      { ...b, posts },
-      c.nums ?? (c.n && c.n > 0 ? c.n : was.nums),
-      c.per ?? was.per,
-      name,
-      usedKeys(s.settings),
-    );
-  }
+  const was = blockShape(b);
+  // the posts that are left over are hidden (not deleted), so that their history is not lost; growing again, the same
+  // ones come back
+  posts = reshapeBlock(
+    { ...b, posts },
+    c.nums ?? (c.n && c.n > 0 ? c.n : was.nums),
+    c.per ?? was.per,
+    name,
+    usedKeys(s.settings),
+  );
   // hours per number (Michael, 4/11): all people of the number have the same, and new numbers get their own
-  if (!ly && c.hrsNum) {
+  if (c.hrsNum) {
     const hs = blockGroups(posts).flatMap((g, i) =>
       g[0].rot == null && c.hrsNum![i] != null ? g.map((p) => [p.k, c.hrsNum![i].trim() || 'ημέρα'] as const) : [],
     );
     const m = new Map(hs);
     posts = posts.map((p) => (m.has(p.k) ? { ...p, hrs: m.get(p.k) } : p));
   }
-  posts = editPosts(posts, c.codes, c.unarmed, ly); // codes, and the unarmed seats (main #431)
+  posts = editPosts(posts, c.codes, c.unarmed); // codes, and the unarmed seats (main #431)
   const nb: BlockDef = { ...b, name, posts };
-  if (!ly) {
-    if (c.armed != null) nb.armed = c.armed;
-    if (c.armWeapon != null) {
-      if (c.armWeapon === 'post') nb.armWeapon = 'post';
-      else delete nb.armWeapon;
-    }
-    setBlockFlags(s, nb, c, list);
+  if (c.armed != null) nb.armed = c.armed;
+  if (c.armWeapon != null) {
+    if (c.armWeapon === 'post') nb.armWeapon = 'post';
+    else delete nb.armWeapon;
   }
+  setBlockFlags(s, nb, c, list);
   // shifts (Michael, 20/10): null = as before (the 2-hour shifts of the form, or the hours of each post); own shifts
   // (Michael, 24/10): the number of each shift inside the numbers of the service
   if (c.shift !== undefined) {
@@ -252,7 +253,7 @@ export function handleEditBlock(s: AppState, c: CommandOf<'editBlock'>, ctx: Ctx
   }
   // the form has hours only for 4 numbers (ROT): with another count and without own shifts, every 2 hours so that all
   // have hours (Michael, 4/11)
-  if (!ly && nb.posts.some((p) => p.rot != null) && shiftGroups(nb).length !== 4 && !hasShift(nb.shift))
+  if (nb.posts.some((p) => p.rot != null) && shiftGroups(nb).length !== 4 && !hasShift(nb.shift))
     nb.shift = { every: 120 };
   list[i] = nb;
   const settings = fillCodes(withBlocks(s.settings, c.phase, list), c.phase, b.id);
@@ -312,14 +313,14 @@ function newStayNote(s: AppState, b: BlockDef, nb: BlockDef, ctx: Ctx): string {
 export function handleSetBlock(s: AppState, c: CommandOf<'setBlock'>, ctx: Ctx): Result {
   const list = blocksOf(s.settings, c.phase);
   const b = list.find((x) => x.id === c.id);
+  if (!b && c.id === JOINT_LY) throw new Error('Ο Λ/Υ και ο Δ/Υ αλλάζουν ένας-ένας (ανενεργός ή διαγραφή)');
   if (!b) throw new Error('Δεν βρέθηκε η υπηρεσία');
   // «Active» (Michael, 20/10): inactive = hidden, not deleted. It does not enter the posts, the auto-fill or the form;
   // the services that were done stay in the duty check, in fairness and on the card. Those entered for tomorrow and
   // later go away (otherwise they would count without being seen); today's stays, it may have been done already. Only
   // in the form in force: the posts of the other form may have the same keys (θαλαμοφύλακες, μαγειρεία).
-  // a deleted duty does not change; Λ/Υ and Δ/Υ change one by one (setLyPost, delBlock with k), Michael 1/12
+  // a deleted duty does not change (Michael 1/12)
   if (b.gone) throw new Error('Η υπηρεσία έχει διαγραφεί');
-  if (b.kind === 'ly') throw new Error('Ο Λ/Υ και ο Δ/Υ αλλάζουν ένας-ένας (ανενεργός ή διαγραφή)');
   const { guards, gone } =
     c.patch.hidden && !b.hidden
       ? dropFutureGuards(s, ctx, c.phase, new Set(b.posts.map((p) => p.k)))
@@ -348,8 +349,10 @@ export function handleSetBlock(s: AppState, c: CommandOf<'setBlock'>, ctx: Ctx):
     const y = { ...x, ...c.patch };
     if (y.armWeapon !== 'post') delete y.armWeapon;
     if (y.armed) delete y.only;
-    if (!y.keep || !y.hidden) delete y.keep; // keep only means something for an inactive duty
-    return y;
+    // keep only means something for an inactive duty; the app's paper has one fixed line for Λ/Υ and Δ/Υ
+    if (!y.keep || !y.hidden || y.kind === 'ly') delete y.keep;
+    // an older version reads the mark of Λ/Υ and Δ/Υ on the seat
+    return c.patch.hidden != null && y.kind === 'ly' ? lyHidden(y, c.patch.hidden) : y;
   };
   return {
     state: {

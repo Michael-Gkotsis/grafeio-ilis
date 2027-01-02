@@ -6,6 +6,7 @@
 // Why: usually only one post fits the hours of the empty one (e.g. ΚΕΠΙΚ 07-15 with ΠΥΛΗ 1ος 14-02), so the 2nd duty
 //   always went to whoever held that post: the same 1-2 soldiers (main fix 3).
 // Covering test: test/two-duty-share.test.ts.
+import { skipsPost } from '../model/blocks';
 import { needWarn } from './needRule';
 import type { ISODate } from '../lib/dates';
 import type { Post } from '../model/duty';
@@ -50,7 +51,7 @@ export function swapTwo(
   if (!B || B.stay || x.stay || !mine.has(b)) return;
   const free = (pp: number, k: string, gg: Record<string, number>) => {
     const P = postBy(s, k);
-    if (!P || (P.kind === 'ly' && people.find((q) => q.id === pp)?.post)) return false;
+    if (!P || skipsPost(P, people.find((q) => q.id === pp))) return false;
     const w: AppState = { ...s, guards: { ...s.guards, [date]: gg } };
     return (
       !guardUnavailable(w, date, pp, k, idx) &&

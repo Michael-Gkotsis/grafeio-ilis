@@ -17,6 +17,7 @@ import { DEFAULT_ROOMS, makePlatoons, platoonShort } from './rooms';
 import type { Platoon } from './rooms';
 import type { Settings } from './settings';
 import type { ISODate } from '../lib/dates';
+import { splitLy } from './splitLy';
 
 /** When the duty cycle starts (HH:MM): Settings.dutyStart if valid, otherwise 14:00. */
 export const dutyStartOf = (st?: Pick<Settings, 'dutyStart'> | null) =>
@@ -37,9 +38,9 @@ export const unitOf = (p: Pick<Person, 'room'>, st?: Pick<Settings, 'rooms'> | n
 // The user's own duty form with this id (none for the built-in ΣΒΕΝ and ΣΠΕΝ)
 const ownPhase = (st: Settings, ph: Phase) =>
   ph === 'sven' || ph === 'spen' ? undefined : (st.phases || []).find((x) => x.id === ph);
-/** The duty blocks of a form (default: the form in force). */
+/** The duty blocks of a form (default: the form in force); Λ/Υ and Δ/Υ as two blocks (`splitLy`). */
 export const blocksOf = (settings: Settings, phase: Phase = settings.phase): BlockDef[] =>
-  phase === 'spen' ? settings.blocksSpen : ownPhase(settings, phase)?.blocks || settings.blocks;
+  splitLy(phase === 'spen' ? settings.blocksSpen : ownPhase(settings, phase)?.blocks || settings.blocks);
 /** Which built-in form it is written with (ΣΒΕΝ or ΣΠΕΝ): for the template, the cells, the signatures. */
 export const phaseBase = (st: Settings, ph: Phase = st.phase): BasePhase =>
   ph === 'spen' ? 'spen' : ownPhase(st, ph)?.base || 'sven';
@@ -74,19 +75,24 @@ export const phaseList = (
   ];
 };
 /**
- * Is the Λ/Υ or Δ/Υ (`k` = 'ly' | 'dy') inactive or deleted in the form? Then it is not in the «ΗΚΑΙ» (back page), not
- * in the ΦΡΟΥΡΑ and gets no permanent person.
+ * Is the Λ/Υ or Δ/Υ (`k` = 'ly' | 'dy') inactive or deleted in the form, or (with a `day`) out of its dates? Then it is not
+ * in the «ΗΚΑΙ» (back page), not in the ΦΡΟΥΡΑ and gets no permanent person.
  */
-export const lyOff = (st: Settings, k: string, phase: Phase = st.phase || 'sven'): boolean =>
-  (blocksOf(st, phase) || []).some((b) => b.kind === 'ly' && b.posts.some((p) => p.k === k && p.hidden));
+export function lyOff(st: Settings, k: string, phase: Phase = st.phase || 'sven', day?: ISODate): boolean {
+  const root = k === 'ly' ? 'ly1' : 'dy1';
+  const own = (blocksOf(st, phase) || []).filter((b) => b.kind === 'ly' && (b.of || b.id) === root);
+  return (
+    own.length > 0 && !own.some((b) => !b.hidden && b.posts.some((p) => !p.hidden) && (!day || blockOn(b, day)))
+  );
+}
 /** Start of the Excel file name: «ΦΡΟΥΡΑ », «ΦΡΟΥΡΑ ΣΠΕΝ », «ΦΡΟΥΡΑ ΑΣΚΗΣΗ »; unit mode: plain «ΦΡΟΥΡΑ », never twice. */
 export const frouraFile = (st: Settings, ph: Phase = st.phase || 'sven') =>
   'ΦΡΟΥΡΑ ' + (ph === 'sven' || (st.mode === 'unit' && ph === 'spen') ? '' : phaseName(st, ph) + ' ');
 /** The duties of every form (ΣΒΕΝ, ΣΠΕΝ, own), for whatever looks at all forms together (codes, history, columns). */
 export const phaseBlocks = (st: Settings): [Phase, BlockDef[]][] => [
-  ['sven', st.blocks || []],
-  ['spen', st.blocksSpen || []],
-  ...(st.phases || []).map((x) => [x.id, x.blocks || []] as [Phase, BlockDef[]]),
+  ['sven', splitLy(st.blocks || [])],
+  ['spen', splitLy(st.blocksSpen || [])],
+  ...(st.phases || []).map((x) => [x.id, splitLy(x.blocks || [])] as [Phase, BlockDef[]]),
 ];
 /** Every block of every form, flat. */
 export const everyBlock = (st: Settings): BlockDef[] => phaseBlocks(st).flatMap(([, b]) => b);

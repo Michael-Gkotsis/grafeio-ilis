@@ -8,6 +8,7 @@
 // Why: the screen «Έξοδος όπλων» selects many people at once, and the same rules say who is taken and who is left out
 //   (no number, already out, out of force), with a message for the ones that were skipped.
 // Covering tests: test/weapons.test.ts, test/weaponView.test.ts.
+import { isDyPost } from '../duty/lySeats';
 import { dayGuards } from '../duty/liveGuards';
 import type { ISODate } from '../lib/dates';
 import { blocksOf } from '../model/settingsAccess';
@@ -119,7 +120,9 @@ export function dutyPicks(s: Pick<AppState, 'guards' | 'dutyLog' | 'settings'>, 
   const posts = postsOn(s.settings, d);
   for (const e of s.dutyLog?.[d] || []) {
     // a duty from the unit above never matches a block of this office by kind (L4.5)
-    const x = e.x ? undefined : posts.find((y) => y.kind === e.kind);
+    // an old Δ/Υ duty (`dy`) belongs to the Δ/Υ
+    const dy = e.dy ? posts.find((y) => y.kind === e.kind && isDyPost(y)) : undefined;
+    const x = e.x ? undefined : (dy ?? posts.find((y) => y.kind === e.kind));
     if (x) add(x.block, x.armed, e.pid);
   }
   return [...by.values()].sort((a, b) => Number(b.armed) - Number(a.armed));

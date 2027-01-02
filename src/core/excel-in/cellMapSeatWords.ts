@@ -9,6 +9,7 @@
 //   titles of Έντυπα), where no seat exists, so the words are a second list that only the «Κείμενο» of a services map offers
 //   (`ValueText` `words`). A word that is typed without a seat stays as it is, like any unknown word.
 // Covering test: test/pc2-hours.test.ts.
+import { isDyPost, lyAsBefore, paperSvcName } from '../duty/lySeats';
 import type { TextWord } from '../forms/textWords';
 import { postsOf, slotSpans } from '../duty/posts';
 import type { Phase, Post } from '../model/duty';
@@ -56,9 +57,12 @@ export function seatFacts(settings: Settings, phase: Phase, k: string): SeatFact
   if (!post) return null;
   const inBlock = posts.filter((x) => x.block === post.block);
   const mates = post.grp != null ? inBlock.filter((x) => x.grp === post.grp) : [post];
-  const no = post.grp != null ? post.grp + 1 : inBlock.indexOf(post) + 1;
+  const block = blocksOf(own, phase).find((b) => b.id === post.block);
+  // as when Λ/Υ and Δ/Υ were one service: the Δ/Υ is its second seat
+  const second = isDyPost(post) && lyAsBefore(own, phase) && posts.some((x) => x.kind === 'ly' && !isDyPost(x));
+  const no = (post.grp ?? inBlock.indexOf(post)) + (second ? 2 : 1);
   return {
-    svc: blocksOf(own, phase).find((b) => b.id === post.block)?.name ?? '',
+    svc: block ? paperSvcName(own, block, phase) : '',
     no: no + 'ος',
     shift: mates.length > 1 ? (SHIFT_LETTERS[mates.indexOf(post)] ?? '') : '',
     slots: post.slots ?? [],

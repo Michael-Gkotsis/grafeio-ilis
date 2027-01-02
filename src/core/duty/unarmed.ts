@@ -13,27 +13,37 @@ import { personMap } from './indexes';
 import { dutyBlock } from './leaveHours';
 import { postsOn } from './posts';
 import { dutyMin, statusesFrom } from './statuses';
-import { capBlock } from './whoDoes';
-import type { Post } from '../model/duty';
+import { capBlock, lyBlk } from './whoDoes';
+import type { DutyKind, Post } from '../model/duty';
 import { blocksOf, rootOf } from '../model/settingsAccess';
 import type { AppState } from '../model/state';
 import { live } from '../people/kinds';
-import { siIsUnarmed } from '../people/si';
+import { type Blk, siIsUnarmed } from '../people/si';
+import type { Settings } from '../model/settings';
 import { statIsUnarmed } from '../statuses/stat';
 
+/**
+ * The duties the «is he armed at all» questions read: those of the form in use. Λ/Υ and Δ/Υ count only when armed (as
+ * the Σ.Ι. table reads them, `lyBlk`).
+ */
+export function armBlocks(st: Settings): (Blk & { kind?: DutyKind })[] {
+  return (blocksOf(st) || st.blocks)
+    .filter((b) => !b.hidden && (b.kind !== 'ly' || b.armed))
+    .map((b) => (b.kind === 'ly' ? lyBlk(st, b.id, true) : b));
+}
 /**
  * Unarmed for a day: ΕΑ/ΕΟ/ΣΤΕΠ (not an armed post), a Σ.Ι. without οπλοφύλακας and σκοπιά (Ι3 ΑΟΠΛΟ, Ι4, or whatever
  * the user set in the Σ.Ι. table), or «does not do» by hand in all the armed kinds.
  * @decision λοχίας 11/10: «Αυστηρά Άοπλοι», switched on/off in the Κανόνες.
  */
 export function isUnarmed(s: AppState, date: ISODate, pid: number): boolean {
-  const blocks = (blocksOf(s.settings) || s.settings.blocks).filter((b) => !b.hidden && b.kind !== 'ly');
+  const blocks = armBlocks(s.settings);
   if (statusesFrom(live(s), pid, date, dutyMin(s.settings)).some((x) => statIsUnarmed(x, blocks, s.settings.lists)))
     return true;
   const p = personMap(s.people).get(pid);
   if (!p) return false;
   if (siIsUnarmed(p, blocks, s.settings.lists)) return true;
-  const armed = postsOn(s.settings, date).filter((x) => x.armed && x.kind !== 'ly');
+  const armed = postsOn(s.settings, date).filter((x) => x.armed);
   const c = s.caps[pid] || {};
   const own = new Set(
     allBlocks(s.settings)

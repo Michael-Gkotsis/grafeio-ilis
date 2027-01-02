@@ -150,7 +150,7 @@ export function hkaiReqLines(s: AppState, d: ISODate): Line[] {
 }
 
 export { leavePhrase, leaveName };
-export { hkOrgans } from './hkOrgans';
+export { hkOrgans, hkOrganLists } from './hkOrgans';
 /**
  * How the kind is written on the ΗΚΑΙ (3. ΑΔΕΙΕΣ, 5. ΑΙΤΗΣΕΙΣ): the «Κείμενο στην ΗΚΑΙ» set in the Λίστες, otherwise
  * the name of the kind. The Εξοδούχοι, the Έντυπα and the Φρουρά always say the kind (`leavePhrase`).

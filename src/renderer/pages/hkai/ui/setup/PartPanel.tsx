@@ -3,6 +3,7 @@
 // Does NOT: move the part (the list does) or count (core/hkai/hkOwnParts.ts makes the line).
 // Owner layer: renderer/pages/hkai. Why: PC.6c (Michael 15/12, mockup C14): «+ Νέα ενότητα…» adds a part from any list.
 // Covering test: test/pc6c-parts-screen.test.ts.
+import { svcIds } from '../../../../../core/model/splitLy';
 import { useEffect, useState } from 'react';
 import { hkOwnLine } from '../../../../../core/hkai/hkOwnParts';
 import type { HkPart, HkPartSrc } from '../../../../../core/model/hkaiSettings';
@@ -49,7 +50,7 @@ function SrcFields({ part, patch }: { part: HkPart; patch: (p: Partial<HkPart>) 
         </Select>
       </div>
     );
-  const ids = new Set(src.ids);
+  const ids = new Set(src.ids.flatMap(svcIds)); // an old «Λ/Υ και Δ/Υ» shows as both ticked
   return (
     <fieldset className="field hkback__svcs">
       <legend className="field__label">Υπηρεσίες</legend>
@@ -60,7 +61,7 @@ function SrcFields({ part, patch }: { part: HkPart; patch: (p: Partial<HkPart>) 
             className="ui-check"
             checked={ids.has(id)}
             onChange={(e) =>
-              patch({ src: { k: 'svc', ids: e.target.checked ? [...src.ids, id] : src.ids.filter((x) => x !== id) } })
+              patch({ src: { k: 'svc', ids: e.target.checked ? [...ids, id] : [...ids].filter((x) => x !== id) } })
             }
           />
           <span>{name}</span>

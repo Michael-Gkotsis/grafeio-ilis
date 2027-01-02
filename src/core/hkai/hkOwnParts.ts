@@ -8,6 +8,7 @@
 //   picture on the screen must write the same lines, so all of them call `hkOwnLines`. The lines are in capitals through `upper`.
 // @decision Michael 15/12 (C14): the back page is a list of parts; the user adds a part from any list.
 // Covering test: test/pc6c-parts-core.test.ts.
+import { svcIds } from '../model/splitLy';
 import { personFmt } from '../cadre/hkOff';
 import { cadrePart, personPart } from '../excel-in/cellMapSources';
 import { hkaiClassify } from '../duty/hkaiCount';
@@ -35,7 +36,7 @@ export function hkPartPeople(s: AppState, d: ISODate, part: HkPart): string[] {
       .who.filter((w) => w.col === src.col)
       .map((w) => personFmt(fmt, (k) => (w.kind === 'cadre' ? cadrePart(w.c!, k) : personPart(w.p!, k))))
       .filter(Boolean);
-  const blocks = new Set(src.ids);
+  const blocks = new Set(src.ids.flatMap(svcIds));
   const seen = new Set<number>();
   const byId = seatMap(s);
   const guards = s.guards[d] || {};
@@ -74,5 +75,5 @@ export function partSrcWords(part: HkPart, colName: (key: string) => string, svc
   const src = part.src;
   if (src.k === 'text') return 'Κείμενο με τιμές';
   if (src.k === 'state') return 'Άτομα της στήλης «' + colName(src.col) + '»';
-  return src.ids.length ? 'Λίστα υπηρεσίας: ' + src.ids.map(svcName).join(', ') : 'Λίστα υπηρεσίας (καμία διαλεγμένη)';
+  return src.ids.length ? 'Λίστα υπηρεσίας: ' + src.ids.flatMap(svcIds).map(svcName).join(', ') : 'Λίστα υπηρεσίας (καμία διαλεγμένη)';
 }

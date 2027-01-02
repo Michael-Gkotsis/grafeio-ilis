@@ -9,6 +9,7 @@
 //   (leave, new, permanent post). The range is measured on the men who could serve all the days; the others are named
 //   only when they are out of it.
 // Covering test: test/pr13-spread.test.ts.
+import { skipsPost } from '../model/blocks';
 import { dayGuards } from '../duty/liveGuards';
 import { addDays, dm, type ISODate } from '../lib/dates';
 import { weightsOf } from '../duty/dutyWeight';
@@ -72,14 +73,14 @@ function dayOf(s: AppState, d: ISODate): Day {
 function reasonOf(s: AppState, pid: number, dates: ISODate[]): { why: string; never: boolean } {
   const st = live(s);
   const co = cadreOnlyOf(s.settings);
-  const holder = !!s.people.find((p) => p.id === pid)?.post; // a post holder never enters the Λ/Υ-Δ/Υ seats by the fill
+  const man = s.people.find((p) => p.id === pid); // a post holder does not enter Λ/Υ or Δ/Υ by the fill
   let leave = 0,
     other = 0,
     off = 0,
     free = 0,
     comes = '';
   for (const d of dates) {
-    const posts = postsOn(s.settings, d).filter((x) => !co.has(x.k) && !(holder && x.kind === 'ly'));
+    const posts = postsOn(s.settings, d).filter((x) => !co.has(x.k) && !skipsPost(x, man));
     if (leavingBlock(s, d, pid))
       comes = d; // the last day he is not here yet
     else if (posts.some((x) => !dutyBlock(st, d, pid, x, s.settings.lists) && !capBlock(s, d, pid, x))) free++;

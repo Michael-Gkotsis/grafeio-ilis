@@ -4,9 +4,9 @@
 // Does NOT: count: sets come from `metricsOf`, leave and move kinds from the statuses of the moment.
 // Owner layer: core/tableview (pure). Texts: the approved list of the page (Michael).
 // Covering tests: test/tableview-catalogue.test.ts, test/tableview-catalogue-equality.test.ts.
+import { countedServices } from '../duty/lySeats';
 import { TYPES } from '../model/status';
 import type { Settings } from '../model/settings';
-import { blocksOf } from '../model/settingsAccess';
 import { statusesAt } from '../duty/presence';
 import { leaveKeyOf } from '../leaves/rules';
 import { MED_LIKE, moveStays, ownMed } from '../people/kinds';
@@ -56,7 +56,7 @@ const siFamily = (st: Settings): ColDef[] =>
   );
 
 /** The services of the metrics (`duty.b:` exists only for these). */
-const blocks = (st: Settings) => (blocksOf(st) || st.blocks).filter((b) => !b.hidden);
+const blocks = (st: Settings) => countedServices(st);
 
 const serviceFamily = (st: Settings): ColDef[] =>
   blocks(st).map((b) => ({

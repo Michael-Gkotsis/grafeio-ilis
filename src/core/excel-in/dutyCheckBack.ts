@@ -12,6 +12,7 @@ import { type ISODate, dm } from '../lib/dates';
 import { KIND_NAME, type DutyKind } from '../model/duty';
 import type { Person } from '../model/person';
 import type { AppState } from '../model/state';
+import { lyKeys } from '../duty/lySeats';
 import { bareOf, codeOf, outCode, readDuties, type CellDuty } from '../duty/dutyCodes';
 import { logKey } from '../duty/fromAbove';
 import { withUnit } from './dutyUnit';
@@ -67,13 +68,15 @@ function collectWants(
 ): Wants {
   const out: Wants = { want: new Map(), days: [], noCode: new Set(), skipped: new Set() };
   const put = (pid: number, i: number, w: Want) => addWant(out.want, pid, i, w, isUnit(s.settings));
+  // a version of Δ/Υ has keys of its own: without this set its cell would say «ΛΥ»
+  const dyKeys = new Set(lyKeys(s.settings, 'dy'));
   const code = (k: string | undefined, kind: DutyKind) =>
     o.other
       ? outCode(s.settings, k, kind)
       : k
         ? o.exact
           ? codeOf(s.settings, k, kind)
-          : bareOf(k, kind)
+          : bareOf(dyKeys.has(k) ? 'dy' : k, kind)
         : bareOf(undefined, kind);
   for (let i = 0; i < o.nDays; i++) {
     const d = o.dateOf(i);

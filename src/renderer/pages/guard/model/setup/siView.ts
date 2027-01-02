@@ -6,6 +6,7 @@
 //   without a render.
 // Covering test: test/settings-si-view.test.ts.
 import type { BlockDef, Person } from '../../../../../shared/domain';
+import { lyWrite } from '../../../../../core/model/splitLy';
 import type { UserLists } from '../../../../../shared/ranks';
 import {
   SI_BASES,
@@ -102,9 +103,12 @@ export function toggleCell(
     ? siCellOf(lists, label, '', b).ok
     : siCellOf({ ...lists, si: { ...cfg, cells: {} } }, label, '', b).ok;
   const k = siRowKey(label, cat);
-  const row = { ...(cells[k] || {}) };
-  if (next === inherited) delete row[b.id];
-  else row[b.id] = next;
+  const own = next === inherited ? undefined : next;
+  let row = { ...(cells[k] || {}) };
+  // Λ/Υ, Δ/Υ: the joint cell of old data is spread to both first, and stays for an older version
+  if (b.others) row = lyWrite(row, b.id, own, (v) => v === false);
+  else if (own === undefined) delete row[b.id];
+  else row[b.id] = own;
   const nextCells = { ...cells, [k]: row };
   if (!cat && !Object.keys(row).length) delete nextCells[k];
   const who = cat ? label + ' ' + cat : label;

@@ -6,6 +6,7 @@
 // Owner layer: renderer/pages/reports. Why: cut from ui/steps/StepPick.tsx with the same markup, so that file holds
 //   only the new rows of the step.
 // Covering test: test/reports-pick-step.test.ts, test/rep-page.test.ts.
+import { svcIds } from '../../../../../core/model/splitLy';
 import { catShown, typeShown } from '../../model/repShown';
 import { TYPES, type TypeKey } from '../../../../../shared/domain';
 import { DEF_CATS, ST_CATS, type RepPick, type StCat } from '../../../../../shared/reports';
@@ -94,8 +95,8 @@ function dutyPart({ pk, set, blockList }: StepPickModel) {
               key={b.id}
               type="button"
               className="ui-chip ui-chip--sm"
-              aria-pressed={!!pk.blocks?.includes(b.id)}
-              onClick={() => set({ blocks: toggle(pk.blocks, b.id) })}
+              aria-pressed={!!pk.blocks?.flatMap(svcIds).includes(b.id)}
+              onClick={() => set({ blocks: toggle(pk.blocks?.flatMap(svcIds), b.id) })}
             >
               {b.name}
             </button>

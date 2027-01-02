@@ -5,6 +5,8 @@
 // Owner layer: renderer/shared/lib. Why: moved from renderer/sheets.ts (Phase 5.3c part 2b); the sections are plain functions
 //   that push into the same `rows`, in the order the one big function pushed them.
 // Covering test: test/cadre-duty.test.ts, test/custom-excel.test.ts, test/shifts.test.ts, test/epop.test.ts.
+import { organNames } from '../../../../core/forms/textWords';
+import { lyKeys, lyName } from '../../../../core/duty/lySeats';
 import { noReprimands } from '../../../../core/people/reprimand';
 import {
   absenceOf,
@@ -38,14 +40,13 @@ interface FrouraCtx {
   phase: ReturnType<typeof phaseOf>;
   spen: boolean;
   lay: ReturnType<typeof frouraLayout>;
-  P: (k: string) => ReturnType<ReturnType<typeof seatMap>['get']>;
   nm: (k: string, rs?: number, cs?: number) => Cell;
   hdr: (...a: string[]) => Cell[];
   W: number;
 }
 
 /** The unit heading, the title, and the Λ/Υ and Δ/Υ lines. */
-function frouraHead({ s, P, W }: FrouraCtx, d: Date): (Cell | null)[][] {
+function frouraHead({ s, date, W }: FrouraCtx, d: Date): (Cell | null)[][] {
   const rows: (Cell | null)[][] = [
     [E('', '', 11), E(s.settings.unit[0], 'u', 2)],
     [E('', '', 11), E(s.settings.unit[1], 'u', 2)],
@@ -64,13 +65,12 @@ function frouraHead({ s, P, W }: FrouraCtx, d: Date): (Cell | null)[][] {
     ],
     [E('', '', W)],
   ];
-  for (const [k, l] of [
-    ['ly', 'Λ/Υ'],
-    ['dy', 'Δ/Υ'],
-  ]) {
-    if (lyOff(s.settings, k)) continue; // inactive or deleted Λ/Υ or Δ/Υ (Michael, 1/12): no line
-    const p = P(k);
-    rows.push([p ? E(l + ': ' + lyLine(p), '', 8) : E(l + ': ΚΕΝΗ', 'kenh', 8), E('', '', 5)]);
+  for (const k of ['ly', 'dy'] as const) {
+    if (lyOff(s.settings, k, undefined, date)) continue; // inactive or deleted Λ/Υ or Δ/Υ (Michael, 1/12): no line
+    const l = lyName(s.settings, k, date);
+    const g = s.guards[date] || {};
+    const who = organNames(s, [...new Set(lyKeys(s.settings, k).flatMap((key) => (g[key] ? [g[key]] : [])))], lyLine);
+    rows.push([who ? E(l + ': ' + who, '', 8) : E(l + ': ΚΕΝΗ', 'kenh', 8), E('', '', 5)]);
   }
   rows.push([E('', '', W)]);
   return rows;
@@ -239,13 +239,11 @@ function frouraPunAbs({ s, date, pm, hdr }: FrouraCtx, rows: (Cell | null)[][]) 
 export function frouraSheet(s0: AppState, date: ISODate): SheetModel {
   // duties with dates (BlockDef.from/to): as the Excel (fillFroura), the version in force that day
   const s = stateOn(s0, phaseOf(s0), date);
-  const g = s.guards[date] || {};
   const pm = seatMap(s);
   const phase = phaseOf(s);
   const spen = phaseBase(s.settings, phase) === 'spen';
   const lay = frouraLayout(s, date, phase);
   const pos = frouraForm(s, phase).pos;
-  const P = (k: string) => (g[k] ? pm.get(g[k]) : undefined);
   const names = (k: string) => lay.cells.get(pos[k]) || [];
   const nm = (k: string, rs = 3, cs = 1): Cell => {
     const n = names(k);
@@ -254,7 +252,7 @@ export function frouraSheet(s0: AppState, date: ISODate): SheetModel {
   const hdr = (...a: string[]) => a.map((t) => E(t, 'b hdr'));
   const d = parseD(date);
   const W = 13;
-  const c: FrouraCtx = { s, date, pm, phase, spen, lay, P, nm, hdr, W };
+  const c: FrouraCtx = { s, date, pm, phase, spen, lay, nm, hdr, W };
   const rows = frouraHead(c, d);
   frouraPosts(c, rows);
   frouraMess(c, rows);

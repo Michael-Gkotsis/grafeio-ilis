@@ -127,7 +127,8 @@ export function codeOf(settings: Settings, k: string, kind: DutyKind): string {
   return x.cur.get(k) || x.other.get(k) || bareOf(k, kind);
 }
 /** The bare code of a post: «ΔΥ» for the post `dy`, otherwise the letter of the kind. */
-export const bareOf = (k: string | undefined, kind: DutyKind) => (k === 'dy' ? 'ΔΥ' : KIND_CODE[kind]);
+export const bareOf = (k: string | undefined, kind: DutyKind) =>
+  k === 'dy' || k?.startsWith('dy_') ? 'ΔΥ' : KIND_CODE[kind];
 /** The post of the app for an exact post code (Θ1α); anything that is not exactly a post code gives null. */
 export function seatOfCode(settings: Settings, raw: string): { k: string; kind: DutyKind } | null {
   return codeIdx(settings).map.get(codeKey(raw)) || null;
@@ -171,11 +172,14 @@ export function codeErrors(settings: Settings, only?: { phase: Phase; id: string
         continue;
       }
       const bare = dutyCode(code);
-      const def = defaultCode(phaseBase(settings, ph), b.id, p.k);
+      const def = defaultCode(phaseBase(settings, ph), b.of || b.id, p.k);
+      // the seats of Λ/Υ all carry ΛΥ (of Δ/Υ: ΔΥ)
+      const mates = b.kind === 'ly' && bare?.pref === ((b.of || b.id) === 'dy1' ? 'dy' : 'ly');
       if (
         isBareCode(code) &&
         bare &&
         bare.pref !== p.k &&
+        !mates &&
         !(def && codeKey(def) === codeKey(code)) &&
         !(bare.kind === b.kind && perKind.get(b.kind)!.size === 1)
       )
@@ -192,7 +196,7 @@ export function codeErrors(settings: Settings, only?: { phase: Phase; id: string
       const key = codeKey(code);
       const o = seen.get(key);
       // two versions of the same duty (BlockDef.of) are never in force on the same day: they may share a code
-      if (o && o.k !== p.k && !(o.root === (b.of || b.id) && o.block !== b.id)) {
+      if (o && o.k !== p.k && !(o.root === (b.of || b.id) && (o.block !== b.id || b.kind === 'ly'))) {
         if (mine || o.mine) out.push('Ο κωδικός «' + code + '» είναι και στο ' + o.label + ' και στο ' + lbl);
       } else if (!o) seen.set(key, { k: p.k, label: lbl, mine, root: b.of || b.id, block: b.id });
     }

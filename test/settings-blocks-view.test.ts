@@ -71,13 +71,15 @@ describe('Υπηρεσίες view', () => {
   });
 
   it('lists deleted services and the Λ/Υ / Δ/Υ rows one by one (Michael 1/12)', () => {
-    const [ly, b] = [blocks().find((x) => x.kind === 'ly')!, blocks().find((x) => x.kind !== 'ly')!];
+    const [ly, dy] = blocks().filter((x) => x.kind === 'ly');
+    const b = blocks().find((x) => x.kind !== 'ly')!;
     const list = [
-      { ...ly, posts: ly.posts.map((p) => (p.k === 'dy' ? { ...p, hidden: true, gone: '2026-12-01' } : p)) },
+      ly,
+      { ...dy, posts: dy.posts.map((p) => ({ ...p, hidden: true, gone: '2026-12-01' })) },
       { ...b, hidden: true, gone: '2026-12-02' },
     ];
     expect(goneRows(list)).toEqual([
-      { id: ly.id, k: 'dy', name: 'Δ/Υ', day: '2026-12-01' },
+      { id: dy.id, k: 'dy', name: 'Δ/Υ', day: '2026-12-01' },
       { id: b.id, name: b.name, day: '2026-12-02' },
     ]);
     expect(lyPosts(list).map((r) => r.x.k)).toEqual(['ly']);

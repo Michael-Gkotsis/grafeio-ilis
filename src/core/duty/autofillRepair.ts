@@ -6,6 +6,7 @@
 // Why: Each step only improves the result of the one before; none breaks a rule, and none touches posts the user set by
 //   hand.
 // Covering tests: test/fill-repair.test.ts, test/strict.test.ts, test/duty-fuzz*.test.ts.
+import { skipsPost } from '../model/blocks';
 import type { ISODate } from '../lib/dates';
 import { guardUnavailable, ruleBlock } from './dutyCheck';
 import { seatlessOn } from './dutyIndex';
@@ -63,7 +64,7 @@ export function repair(
     if (v == null) {
       v =
         !fixed.has(pid) &&
-        !(x.kind === 'ly' && pm.get(pid)?.post) &&
+        !skipsPost(x, pm.get(pid)) &&
         !armBlock(s, date, pid, x) &&
         !seatlessOn(s, date, pid) &&
         !ruleBlock(s, date, pid, idx, x.k) &&
@@ -175,7 +176,7 @@ export function fillAfterHoliday(
         (p) =>
           !busy.has(p.id) &&
           !fixed.has(p.id) &&
-          !(x.kind === 'ly' && p.post) &&
+          !skipsPost(x, p) &&
           !(strict && skBar(x) && isUnarmed(s, date, p.id)),
       )
       .filter(
@@ -230,7 +231,6 @@ export function strictTopUp(
       !pid ||
       !mine.has(x.k) ||
       skBar(x) ||
-      x.kind === 'ly' ||
       strictTier(x, ks) > ks.length ||
       isUnarmed(s, date, pid)
     )
@@ -372,7 +372,7 @@ export function secondPass(
         (p) =>
           today.has(p.id) &&
           !fixed.has(p.id) &&
-          !(x.kind === 'ly' && p.post) &&
+          !skipsPost(x, p) &&
           !(strict && skBar(x) && isUnarmed(s, date, p.id)) &&
           !guardUnavailable(w, date, p.id, x.k, idx) &&
           !lastResort(live(s), date, p.id, x, s.settings.lists) &&

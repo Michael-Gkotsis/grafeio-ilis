@@ -12,6 +12,7 @@
 import { takenSay } from '../tableview/things/words';
 import { TYPES } from '../model/status';
 import { everyBlock } from '../model/settingsAccess';
+import { JOINT_LY } from '../model/splitLy';
 import type { AppState } from '../model/state';
 import { WEAPON_FILTERS } from '../weapons/weaponInfo';
 import type { Report, RepKind, RepPick, RepCond, RepSort, RepTable } from '../model/reportTypes';
@@ -92,7 +93,7 @@ export function pickText(
   if (r.kind === 'duty') {
     const bl = pk.blocks?.length
       ? pk.blocks
-          .map((id) => everyBlock(s.settings).find((b) => b.id === id)?.name)
+          .map((id) => (id === JOINT_LY ? 'Λ/Υ και Δ/Υ' : everyBlock(s.settings).find((b) => b.id === id)?.name))
           .filter(Boolean)
           .join(', ')
       : '';

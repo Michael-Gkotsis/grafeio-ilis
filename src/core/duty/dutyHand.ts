@@ -11,6 +11,7 @@
 //   What the app writes after `on` is added on top; what is put later on a day ≤ `on` makes the extra smaller (no
 //   duty counts twice). The key is the fairness key (`fairKey`).
 // Covering test: test/duty-hand.test.ts.
+import { svcIds } from '../model/splitLy';
 import { dayGuards } from './liveGuards';
 import type { ISODate } from '../lib/dates';
 import type { DutyKind, Post } from '../model/duty';
@@ -87,7 +88,8 @@ export function appMonth(s: AppState, ym: string, on?: ISODate): Map<number, App
 const handKind = (s: AppState, key: string): DutyKind | null => {
   if (!key.startsWith('b:')) return key as DutyKind;
   const id = key.slice(2);
-  return allPosts(s.settings).find((p) => p.block === id)?.kind ?? null;
+  const ids = svcIds(id);
+  return allPosts(s.settings).find((p) => ids.includes(p.block!))?.kind ?? null;
 };
 
 // The extra of one written row over what the app has.

@@ -14,6 +14,7 @@ import { dutyCfgOf, serviceOf } from '../cadre/dutyCfg';
 import { KIND_NAME, type Post } from '../model/duty';
 import { everyBlock } from '../model/settingsAccess';
 import { blockName } from '../reports/rowInfo';
+import { isLyId, JOINT_LY } from '../model/splitLy';
 import { CADRE_FIELDS, cadreFacts, PERSON_FIELDS } from './personFields';
 import { DAY_FIELDS, eachDay, overlap, whoKey, pvOf, type Built, type Ctx, type Source } from './srcCommon';
 import type { FactRow, FieldDef, Val } from './types';
@@ -132,6 +133,7 @@ export const CADRE_DUTIES: Source = {
 
 function capLabel(c: Ctx, key: string): string {
   if (key === 'none') return 'Καμία υπηρεσία';
+  if (isLyId(key)) return everyBlock(c.s.settings).find((b) => b.id === key)?.name || key;
   if (key.startsWith('b:')) return everyBlock(c.s.settings).find((b) => b.id === key.slice(2))?.name || key;
   return KIND_NAME[key as keyof typeof KIND_NAME] || key;
 }
@@ -150,7 +152,9 @@ function buildCaps(c: Ctx): Built {
   for (const p of c.s.people) {
     if (!p.active) continue;
     const cap = c.s.caps[p.id] || {};
-    for (const [key, why] of Object.entries(cap)) {
+    // the joint key `ly` beside own keys is only the copy an older app reads
+    const own = cap.ly1 !== undefined || cap.dy1 !== undefined;
+    for (const [key, why] of Object.entries(cap).filter(([k]) => !(own && k === JOINT_LY))) {
       rows.push({
         id: 'cap|' + p.id + '|' + key,
         office: p.sub || '',

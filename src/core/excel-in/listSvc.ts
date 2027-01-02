@@ -9,6 +9,7 @@
 // Owner layer: core/excel-in (pure: no fs, no Electron, no React).
 // Why: ported from main (src/shared/unitLists.ts, #371).
 // Covering test: test/unit-lists.test.ts.
+import { lyKeys, lyName } from '../duty/lySeats';
 import { noReprimands } from '../people/reprimand';
 import { Grid, key as cellKey, type SheetModel } from './sheetModel';
 import type { Lexicon } from './lexicon';
@@ -16,7 +17,7 @@ import { blocksOf } from '../model/settingsAccess';
 import { blockGroups } from '../model/blocks';
 import { TYPES, coversDay, type Status, type TypeKey } from '../model/status';
 import type { Person } from '../model/person';
-import type { Post } from '../model/duty';
+import type { Phase, Post } from '../model/duty';
 import type { AppState } from '../model/state';
 import type { ListProfile } from '../model/tplStore';
 import { seatMap, strengthOn } from '../duty/indexes';
@@ -152,7 +153,11 @@ export function svcTargets(s: AppState, posts: Post[], phase?: string): SvcTarge
     if (!ps.length) { if (b.hidden && b.keep) out.push({ value: 'blk:' + b.id, label: b.name, kind: b.kind, groups: [], posts: [], kept: true }); continue; }
     out.push({ value: 'blk:' + b.id, label: b.name, kind: b.kind, groups: blockGroups(ps).map(gp => gp.map(x => ps.find(p => p.k === x.k)!)), posts: ps });
   }
-  for (const k of ['ly', 'dy']) { const p = posts.find(x => x.k === k); if (p) out.push({ value: 'post:' + k, label: k === 'ly' ? 'Λ/Υ' : 'Δ/Υ', kind: 'ly', groups: [[p]], posts: [p] }); }
+  for (const k of ['ly', 'dy'] as const) {
+    const keys = new Set(lyKeys(s.settings, k));
+    const ps = posts.filter(x => keys.has(x.k));   // every seat of the service, one line each
+    if (ps.length) out.push({ value: 'post:' + k, label: lyName(s.settings, k, undefined, (phase || undefined) as Phase | undefined), kind: 'ly', groups: ps.map(p => [p]), posts: ps });
+  }
   return out;
 }
 // ---- states: lists of PEOPLE under the services (ΑΠΕΣΠΑΣΜΕΝΟΙ, ΝΟΣΟΚΟΜΕΙΟ, Ε.Υ…), like the ΤΙΜΩΡΗΜΕΝΟΙ / ΑΠΟΝΤΕΣ of our own ΦΡΟΥΡΑ.
@@ -232,7 +237,8 @@ export function matchSvc(det: SvcSheet, targets: SvcTarget[], profile: ListProfi
     if (user != null) { out.push({ block: b, value: user, sure: user === 'ignore' ? 'ignored' : 'mine', why: '', labelKey: key }); continue; }
     const k = b.key.replace(/\s*\/\s*/g, '/'); let value = ''; let sure: Sure = 'unknown'; let why = 'Δεν ξέρω ποια υπηρεσία της εφαρμογής είναι.';
     const ly = /^(Λ\/Υ|ΛΥ|ΛΟΧΙΑΣ ΥΠΗΡΕΣΙΑΣ)$/.test(k), dy = /^(Δ\/Υ|ΔΥ|ΔΕΚΑΝΕΑΣ ΥΠΗΡΕΣΙΑΣ)$/.test(k);
-    if (ly || dy) { const t = targets.find(x => x.value === 'post:' + (ly ? 'ly' : 'dy')); if (t) { value = t.value; sure = 'sure'; why = ''; } }
+    const organ = targets.find(x => x.value.startsWith('post:') && (x.value === 'post:' + (ly ? 'ly' : dy ? 'dy' : '') || nk(x.label) === k));
+    if (ly || dy || organ) { if (organ) { value = organ.value; sure = 'sure'; why = ''; } }
     else {
       const exact = targets.find(x => nk(x.label).replace(/[^\p{L}\d/ ]/gu, ' ').replace(/\s+/g, ' ').trim().replace(/\s*\/\s*/g, '/') === k && !x.value.startsWith('post:'));   // the same normalisation as the key of the block (accents, brackets)
       if (exact && (labelCount.get(b.key) || 1) === 1) { value = exact.value; sure = 'sure'; why = ''; }

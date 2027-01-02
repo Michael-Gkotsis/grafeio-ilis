@@ -49,7 +49,7 @@ export function whyAll(s: AppState, date: ISODate): Record<string, string> {
 // him in the order, who could go here, is in an armed post that nobody of the ones without a post today would take.
 function reservedFor(s: AppState, date: ISODate, post: Post, pid: number, fair: Map<number, Fair>): boolean {
   const g = dayGuards(s, date) || {};
-  const all = postsOn(s.settings, date).filter((y) => y.armed && y.kind !== 'ly');
+  const all = postsOn(s.settings, date).filter((y) => y.armed);
   const no = (q: number, y: Post) => !!armBlock(s, date, q, y);
   if (!all.length || !all.every((y) => no(pid, y))) return false;
   const can = (q: number, y: Post) => !no(q, y) && !ruleBlock(s, date, q, undefined, y.k);

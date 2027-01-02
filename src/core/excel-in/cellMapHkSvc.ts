@@ -8,6 +8,7 @@
 // Why: the sergeant did not find the way «own column» → «Στήλη ΗΚΑΙ» of the service → the label, and used a trick that
 //   breaks when somebody is really in the column he borrowed.
 // Covering test: test/pr214-hk.test.ts.
+import { splitLy } from '../model/splitLy';
 import type { Settings } from '../model/settings';
 import { hkColOwn } from '../people/hkRows';
 
@@ -27,7 +28,7 @@ export function svcColumns(settings: Settings): SvcColumn[] {
   const forms = [settings.blocks, settings.blocksSpen, ...(settings.phases || []).map((phase) => phase.blocks)];
   const seen = new Set<string>();
   return forms.flatMap((blocks) =>
-    (blocks || []).flatMap((block): SvcColumn[] => {
+    splitLy(blocks || []).flatMap((block): SvcColumn[] => {
       const own = block.hkCol && !block.hidden && !block.gone ? hkColOwn(block.hkCol, settings.lists) : undefined;
       if (!own || seen.has(block.id)) return [];
       seen.add(block.id);

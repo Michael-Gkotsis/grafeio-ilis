@@ -123,7 +123,7 @@ describe('Λ/Υ και Δ/Υ μόνοι τους', () => {
     let s = fakeState(30); s = { ...s, guards: { '2026-10-05': { ly: 1, dy: 2 }, '2026-10-14': { ly: 3, dy: 4 } } };
     const del = run(s, { t: 'delBlock', phase: 'sven', id: 'ly', k: 'ly' });
     expect(del.guards).toEqual({ '2026-10-05': { ly: 1, dy: 2 }, '2026-10-14': { dy: 4 } });
-    const p = blocksOf(del.settings, 'sven').find(b => b.id === 'ly')!.posts;
+    const p = blocksOf(del.settings, 'sven').filter(b => b.kind === 'ly').flatMap(b => b.posts);
     expect(p.find(x => x.k === 'ly')).toMatchObject({ gone: D, hidden: true, code: 'ΛΥ' }); expect(p.find(x => x.k === 'dy')!.hidden).toBeUndefined();
     expect(postBy(del, 'ly')?.code).toBe('ΛΥ');
     expect(() => run(del, { t: 'setLyPost', phase: 'sven', k: 'ly', hidden: false })).toThrow();

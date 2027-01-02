@@ -69,12 +69,12 @@ describe('PD.1: data', () => {
     const u = blocksOf(un.settings, 'spen').find((x) => x.id === id)!;
     expect('armLoose' in u || 'unarmedStrict' in u).toBe(false);
   });
-  it('a stale field is ignored: not armed, a cadre duty or Λ/Υ gets no loose seat', () => {
+  it('a stale field is ignored: not armed or a cadre duty gets no loose seat; an armed Λ/Υ does', () => {
     const { s, id } = base({ armLoose: true });
     const raw = blocksOf(s.settings, 'spen').find((x) => x.id === id)!;
     expect(buildPosts([{ ...raw, armed: false }]).some((x) => x.loose)).toBe(false);
     expect(buildPosts([{ ...raw, who: 'cadre' }]).some((x) => x.loose)).toBe(false);
-    expect(buildPosts([{ ...raw, kind: 'ly' }]).some((x) => x.loose)).toBe(false);
+    expect(buildPosts([{ ...raw, kind: 'ly' }]).some((x) => x.loose)).toBe(true);
   });
   it('an old armed block with a stale «only» gets no meaning from it', () => {
     const { s, id } = base();

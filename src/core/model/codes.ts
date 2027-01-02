@@ -11,6 +11,7 @@ import type { BasePhase, BlockDef } from './duty';
 import { KIND_CODE } from './duty';
 import type { Settings } from './settings';
 import { everyBlock } from './settingsAccess';
+import { splitLy } from './splitLy';
 
 /**
  * Post codes (rev 3): posts without a code get the form's default (Θ1α…Θ4β in ΣΒΕΝ; Θ1…Θ4, ΟΠ1…ΟΠ4, Σ3α… in ΣΠΕΝ;
@@ -57,7 +58,9 @@ for (const [ph, list] of [
   ['sven', DEFAULT_BLOCKS],
   ['spen', DEFAULT_BLOCKS_SPEN],
 ] as const)
-  for (const b of list) for (const p of b.posts) if (p.code) DEF_CODES.set(ph + '|' + b.id + '|' + p.k, p.code);
+  // Λ/Υ and Δ/Υ: under the ids of the two services and under the joint id of a stored list
+  for (const b of [...list, ...splitLy(list)])
+    for (const p of b.posts) if (p.code) DEF_CODES.set(ph + '|' + b.id + '|' + p.k, p.code);
 /** The default code of a post of a built-in form, or undefined. */
 export const defaultCode = (ph: BasePhase, block: string, k: string) => DEF_CODES.get(ph + '|' + block + '|' + k);
 /** Comparison key of codes: capitals, no accents, Latin look-alikes → Greek, no spaces and dashes. */

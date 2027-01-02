@@ -91,7 +91,7 @@ describe('σχήμα υπηρεσίας: νούμερα × άτομα', () => {
   });
   it('ο Λ/Υ-Δ/Υ δεν αλλάζει σχήμα· όρια 1–30 νούμερα, 1–10 άτομα', () => {
     const s = edit(fakeState(10), 'sven', 'ly', { nums: 5, per: 3, hidden: true, armed: true });
-    expect(blk(s, 'sven', 'ly')).toMatchObject({ armed: false }); expect(blk(s, 'sven', 'ly').hidden).toBeUndefined(); expect(blk(s, 'sven', 'ly').posts).toHaveLength(2);
+    for (const id of ['ly1', 'dy1']) { expect(blk(s, 'sven', id)).toMatchObject({ armed: false }); expect(blk(s, 'sven', id).hidden).toBeUndefined(); expect(blk(s, 'sven', id).posts).toHaveLength(1); }
     const t = edit(spen(), 'spen', 'mg', { nums: 99, per: 99 });
     expect(blockShape(blk(t, 'spen', 'mg'))).toEqual({ nums: 30, per: 10 });
   });

@@ -10,6 +10,7 @@
 //   so it keeps the seat as a duty without a seat marked `x` = the id of the unit. Entries of other offices and plain duties
 //   from Excel (no `x`) are never touched. The pool (pool.ts) leaves `x === selfId` out when the copy comes back up.
 // Covering test: test/levels-ext-seats.test.ts.
+import { isDyPost } from '../duty/lySeats';
 import { postBy } from '../duty/posts';
 import { dayGuards } from '../duty/liveGuards';
 import { addDays, type ISODate } from '../lib/dates';
@@ -60,7 +61,7 @@ export function extRows(s: AppState, index: number, unitName: string, from: ISOD
             l: (post ? postTxt(post) : k) + ' · ' + unitName,
             ...(hasTime(hours) && { h: hours }),
             ...(post?.armed && { a: true as const }),
-            ...(k === 'dy' && { dy: true as const }),
+            ...(isDyPost(post) && { dy: true as const }),
           };
         }),
     );

@@ -76,7 +76,8 @@ export function statCellOf(
   return { v: statDefault(TYPES[type], b), from: 'def' };
 }
 /**
- * For a status on a seat. Without a seat (or Λ/Υ-Δ/Υ, which are set by hand): the default, as armed when unknown.
+ * For a status on a seat. Without a seat: the default, as armed when unknown. Λ/Υ and Δ/Υ: the user's own cell of the
+ * service, else the default (the ΚΥΑ leave of their own kind keeps out only what keeps out of every duty).
  */
 export function statOn(
   s: Pick<Status, 'type' | 'kind'>,
@@ -84,12 +85,16 @@ export function statOn(
   lists?: UserLists,
 ): { v: StatCell; from: 'own' | 'row' | 'def' } {
   const t = TYPES[s.type];
-  const r = post?.block && post.kind !== 'ly' ? statRowOf(s, lists) : null;
+  const row = post?.block ? statRowOf(s, lists) : null;
+  // Λ/Υ and Δ/Υ count a row only where the user changed a cell of it; else they answer as a seat with no row
+  const r = row && (post!.kind !== 'ly' || statCellOf(lists, row.type, row.own, cellPost(post!)).from !== 'def') ? row : null;
   // leave of the user's own kind «Πουθενά» that goes into duties (Michael 3/11)
   if (!r && s.type === 'LEAVE' && !noDutyOf(s, lists)) return { v: 'yes', from: 'def' };
   if (!r) return { v: statDefault(t, post || { armed: true }), from: 'def' };
-  return statCellOf(lists, r.type, r.own, { id: post!.block!, kind: post!.kind, armed: post!.armed });
+  return statCellOf(lists, r.type, r.own, cellPost(post!));
 }
+
+const cellPost = (post: Blk & { block?: string }) => ({ id: post.block!, kind: post.kind, armed: post.armed });
 /** Does it go out? As before (TYPES noOut), unless the user changed it. */
 export function statOutOf(
   lists: UserLists | undefined,
