@@ -12,6 +12,7 @@
 import {
   FORM_AVAIL_COL,
   FORM_COLS,
+  FORM_FIRST_ROW,
   LIST_FIRST_ROW,
   LIST_SHEET,
   listCheck,
@@ -26,7 +27,6 @@ import {
 import type { ISODate } from '../../../shared/dates';
 import { writePeopleList } from '../../shared/facts/peopleList';
 import { readSumsFile, writeSumsFile } from '../../shared/facts/sums';
-import { FORM_FIRST_ROW } from '../../excelForm';
 import { putChild, type TakeResult } from './copyTake';
 import { safeId } from './orgDisk';
 import type { Hidden } from './xlTake';

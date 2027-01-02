@@ -50,6 +50,23 @@ export function rankGroups(options: readonly string[]): RankGroup[] {
   return groups.filter((g) => g.options.length);
 }
 
+// key → the name the list writes, kept for each stored list: «Σήμερα» asks it once for every man
+const spellIdx = new WeakMap<object, Map<string, string>>();
+const NO_RANKS = {};
+function spellings(lists: UserLists | undefined): Map<string, string> {
+  const at = lists?.cadreRanks || NO_RANKS;
+  const known = spellIdx.get(at);
+  if (known) return known;
+  // reversed: of two names with the same key the first row of the list wins
+  const names = new Map(
+    listRows(lists, 'cadreRanks')
+      .reverse()
+      .map((r) => [itemKey(r.name), r.name]),
+  );
+  spellIdx.set(at, names);
+  return names;
+}
+
 /**
  * The rank as the list «Βαθμοί στελεχών» writes it (hidden ranks too): another mark after the class letter or the full
  * words «Αρχιλοχίας Α΄ Τάξης» give the list's name. A rank that is not in the list is returned as it is.
@@ -59,7 +76,7 @@ export function listSpelling(lists: UserLists | undefined, rank: string): string
   if (!key) return rank;
   const short = shortRank(key);
   const want = short ? itemKey(short) : key;
-  return listRows(lists, 'cadreRanks').find((r) => itemKey(r.name) === want)?.name ?? short ?? rank;
+  return spellings(lists).get(want) ?? short ?? rank;
 }
 
 /**

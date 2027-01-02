@@ -10,6 +10,8 @@
 import type { ISODate } from '../lib/dates';
 import type { OfficeRow } from './sums';
 
+/** The first row of the days (the title, the hint, an empty row and the headings come first). */
+export const FORM_FIRST_ROW = 5;
 /** The name of the visible sheet. */
 export const XL_FORM_SHEET = 'ΔΥΝΑΜΗ';
 /** The visible headings, in order. */

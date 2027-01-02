@@ -106,11 +106,13 @@
   height: 100%;
   width: 100%;
   background: var(--ok);
+  /* only `transform` moves: a changing width lays out and paints the whole window on every frame for 15 s */
+  transform-origin: 0 50%;
   animation: toasttimer linear forwards;
 }
 @keyframes toasttimer {
   to {
-    width: 0;
+    transform: scaleX(0);
   }
 }
 /* toasts sit top left next to the menu, never over the buttons of a row */
