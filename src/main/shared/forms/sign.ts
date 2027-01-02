@@ -80,7 +80,7 @@ export async function signSheets(
     // date on the left and heading on the right (unless hdLeft); the positions the user dragged count AFTER, from the
     // new place (Michael, 29/10 22:04: the ΗΚΑΙ keeps the heading on the left)
     const sw =
-      s.settings.hdLeft || form === 'hkai' || form === 'personCard' || form === 'roomPlans' || form === 'weaponPlans' || x.designed
+      s.settings.hdLeft || form === 'hkai' || form === 'personCard' || form === 'roomPlans' || form === 'weaponPlans' || form === 'campPlan' || x.designed
         ? blocks
         : await swapHeadDate(wb, x.ws, blocks);
     if (x.spanHead && sw !== blocks) spanHeadBlock(x.ws, sw, { name: L.font, sz: hdr?.sz ?? 10, b: hdr?.b ?? true });
@@ -107,7 +107,7 @@ export async function signMade(
   date?: ISODate,
 ): Promise<{ data: Buffer; warnings: string[]; layout: LayoutSheet[] }> {
   const wb = await Workbook.open(data);
-  wb.widen = true;
+  wb.widen = !marks.some((m) => m.fixed);
   const warnings: string[] = [];
   const g = sigsOf(s, form, over);
   const list = g.sigs ?? g.def;

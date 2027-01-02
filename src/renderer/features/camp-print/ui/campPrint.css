@@ -1,0 +1,11 @@
+/*
+ * «Εκτύπωση στρατοπέδου»: the choice «Τι δείχνει» in the 320 px column of the shared print window (block `campshow`).
+ * Does NOT: style the window (shared/ui/print). Why: its three long choices do not fit side by side, so they stand in a column.
+ * Owner layer: renderer/features/camp-print.
+ */
+@layer features {
+  .rprint__side .campshow .ui-seg {
+    flex-direction: column;
+    align-self: stretch;
+  }
+}

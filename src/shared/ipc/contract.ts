@@ -20,7 +20,9 @@ export type InvokeMethod = {
 /** Methods of `Api` that subscribe to something main pushes (they take a callback and return an unsubscribe). */
 export type EventMethod = { [K in keyof Api]: Api[K] extends (cb: never) => () => void ? K : never }[keyof Api];
 /** `true` when every method of `Api` is either an invoke or an event method (or the local `guard`); `never` if a new kind of method appears. */
-export type ContractCoversApi = [Exclude<keyof Api, InvokeMethod | EventMethod | 'guard' | 'setZoom'>] extends [never] ? true : never;
+export type ContractCoversApi = [Exclude<keyof Api, InvokeMethod | EventMethod | 'guard' | 'setZoom'>] extends [never]
+  ? true
+  : never;
 
 /**
  * Shape of one INVOKE entry for method `K`: `n` is the exact (maximum) parameter count of `Api[K]`, optional
@@ -178,6 +180,13 @@ export const INVOKE = {
   campSave: { channel: 'camp:save', n: 1 },
   campChangeCode: { channel: 'camp:changeCode', n: 2 },
   campForget: { channel: 'camp:forget', n: 0 },
+  campExport: { channel: 'camp:export', n: 0 },
+  campPick: { channel: 'camp:pick', n: 0 },
+  campPeek: { channel: 'camp:peek', n: 2 },
+  campImport: { channel: 'camp:import', n: 1 },
+  campDrop: { channel: 'camp:drop', n: 0 },
+  campPreview: { channel: 'camp:preview', n: 1 },
+  campPrint: { channel: 'camp:print', n: 1 },
   repRun: { channel: 'rep:run', n: 7, coerce: { 4: toBool, 5: toBool, 6: orEmptyObject } },
   repHist: { channel: 'rep:hist', n: 1 },
   repTimes: { channel: 'rep:times', n: 1 },

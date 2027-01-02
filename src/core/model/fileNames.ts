@@ -31,6 +31,7 @@ export type FileId =
   | 'personCard'
   | 'roomPlans'
   | 'weaponPlans'
+  | 'campPlan'
   | 'assets'
   | 'vehicles'
   | 'imer'

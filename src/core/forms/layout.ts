@@ -48,6 +48,7 @@ export const LAYOUT_SHEETS: Record<LayoutForm, { key: string; label: string }[]>
   personCard: [{ key: 'main', label: 'Ατομική καρτέλα' }],
   roomPlans: [{ key: 'main', label: 'Κάτοψη θαλάμων' }],
   weaponPlans: [{ key: 'main', label: 'Κάτοψη οπλαποθήκης' }],
+  campPlan: [{ key: 'main', label: 'Σχέδιο στρατοπέδου' }],
   assets: [{ key: 'main', label: 'Μητρώο οπλισμού και υλικού' }],
   vehicles: [{ key: 'main', label: 'Κατάσταση οχημάτων' }],
 };

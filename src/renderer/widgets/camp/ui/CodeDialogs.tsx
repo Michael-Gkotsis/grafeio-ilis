@@ -20,7 +20,8 @@ interface FieldProps {
   current?: boolean;
 }
 
-function CodeField({ label, value, onChange, shown, current }: FieldProps) {
+/** One code box with its label. */
+export function CodeField({ label, value, onChange, shown, current }: FieldProps) {
   return (
     <label className="camp__code">
       <span className="field__label">{label}</span>
@@ -188,8 +189,8 @@ export function ForgetDialog({ onClose, onDone }: { onClose: () => void; onDone:
   );
 }
 
-/** The locked tab: the code, and the way out for a forgotten one. */
-export function LockForm({ onOpen }: { onOpen: () => void }) {
+/** The locked tab: the code, the way out for a forgotten one and a drawing from a file. */
+export function LockForm({ onOpen, onFile }: { onOpen: () => void; onFile: () => void }) {
   const [code, setCode] = useState('');
   const [forget, setForget] = useState(false);
   const { busy, error, send } = useSend(() => window.api.campOpen(code), onOpen);
@@ -213,9 +214,14 @@ export function LockForm({ onOpen }: { onOpen: () => void }) {
           {error}
         </p>
       )}
-      <button type="button" className="camp__forgot" onClick={() => setForget(true)}>
-        Ξέχασα τον κωδικό…
-      </button>
+      <div className="camp__links">
+        <button type="button" className="camp__forgot" onClick={() => setForget(true)}>
+          Ξέχασα τον κωδικό…
+        </button>
+        <button type="button" className="camp__forgot" onClick={onFile}>
+          Άνοιξε από αρχείο…
+        </button>
+      </div>
       {forget && (
         <ForgetDialog
           onClose={() => setForget(false)}

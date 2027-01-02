@@ -7,3 +7,4 @@
 // Covering test: test/architecture.test.ts.
 export { bringCamp, copyCamp } from './copies';
 export { registerCampIpc } from './ipc';
+export type { CampService } from './service';

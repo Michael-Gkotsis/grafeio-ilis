@@ -122,4 +122,10 @@
   .guard__left .gtable .gtable__head {
     padding: var(--gap-2) var(--gap-3) var(--gap-1);
   }
+  /* The seven tabs and «Περισσότερα ▾» stay on one line at 1366 px («Στρατόπεδο» made them wrap). */
+  @media (max-width: 1439px) {
+    .guard__page > .guard__tabs .ui-tabs button {
+      padding-inline: var(--gap-2);
+    }
+  }
 }

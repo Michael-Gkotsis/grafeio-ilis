@@ -76,14 +76,20 @@ export const warnHtml = (warnings?: string[]): string =>
     ? `<div class="warn" id="warn" role="alert"><b>Πρόσεξε πριν τυπώσεις (${warnings.length})</b><ul>${warnings.map((w) => `<li>${esc(w)}</li>`).join('')}</ul></div>`
     : '';
 
+/** What one preview window starts with. */
+export interface PreviewInit {
+  opts?: PrintOpts;
+  remember?: boolean;
+  duplex?: boolean;
+  warnings?: string[];
+  /** no «PDF…» button: the file may not leave the app (the locked sketch of the camp) */
+  noPdf?: boolean;
+}
+
 /**
  * The preview page: on the left the pages as they will print, on the right the settings (pages, sides, orientation...).
  */
-export function previewHtml(
-  doc: PrintDoc,
-  file: string,
-  init: { opts?: PrintOpts; remember?: boolean; duplex?: boolean; warnings?: string[] } = {},
-): string {
+export function previewHtml(doc: PrintDoc, file: string, init: PreviewInit = {}): string {
   const one = doc.sheets[0];
   const data = {
     opts: init.opts || PRINT_DEFAULT,
@@ -213,7 +219,7 @@ ${seg('pa', 'Χαρτί', [
 </div><div class="foot">
 <label class="chk"><input type="checkbox" id="remember"> <span>Να θυμάται τις ρυθμίσεις για αυτό το έντυπο</span></label>
 <div class="row"><label class="prn" hidden>Εκτυπωτής <select id="prn"></select></label><label class="prn" hidden>Αντίτυπα <input id="copies" type="number" min="1" max="99" value="1"></label></div>
-<div class="row"><button type="button" class="pri" id="go" autofocus>Εκτύπωση…</button><button type="button" id="pdf">PDF…</button><button type="button" id="dlg" hidden title="Ο διάλογος των Windows παίρνει τον προσανατολισμό του εκτυπωτή: διάλεξε εκεί «Οριζόντιο» για τα οριζόντια φύλλα">Διάλογος των Windows…</button></div>
+<div class="row"><button type="button" class="pri" id="go" autofocus>Εκτύπωση…</button><button type="button" id="pdf"${init.noPdf ? ' hidden' : ''}>PDF…</button><button type="button" id="dlg" hidden title="Ο διάλογος των Windows παίρνει τον προσανατολισμό του εκτυπωτή: διάλεξε εκεί «Οριζόντιο» για τα οριζόντια φύλλα">Διάλογος των Windows…</button></div>
 <div class="row"><button type="button" id="reset">Αρχικές ρυθμίσεις</button><button type="button" id="close">Κλείσιμο</button></div>
 <div class="msg" id="msg" role="status"></div></div></aside>
 </div>

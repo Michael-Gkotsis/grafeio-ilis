@@ -1,16 +1,19 @@
 // How each kind of piece of the sketch of the camp looks.
 //
-// Purpose: `campRender({ names })` = the inside of a piece for the drawing tool and `PlanView`; `CAMP_LOOK` = every
+// Purpose: `campRender({ names, plan })` = the inside of a piece for the drawing tool and `PlanView`; `screenNames` =
+//   where the names of the buildings stand; `CAMP_LOOK` = every
 //   kind is drawn by the page; `campIcon` = the picture of a kind in the list of pieces.
 // Does NOT: move or hit-test pieces (shared/ui/plan) or say who is at a place (ui/CampDay.tsx).
 // Owner layer: renderer/widgets/camp. Why: the editor, the day view and the paper of step 4 draw one picture.
 // Covering test: test/camp-screen.test.ts.
 import type { ReactNode } from 'react';
-import { CAMP_PIECES, CAMP_SIZE, PLACE, spotOf } from '../../../../core/camp/pieces';
+import { boxNames, type NameAt, type NameRule } from '../../../../core/camp/boxNames';
+import { MARK_R, type Box } from '../../../../core/camp/labels';
+import { CAMP_PIECES, CAMP_SIZE, isPlace, PLACE, spotOf } from '../../../../core/camp/pieces';
 import type { CampItem } from '../../../../core/camp/types';
 import { withPoints, type Point } from '../../../../core/plan/lines';
 import { linePath, type PlanLook, type RenderItem } from '../../../shared/ui/plan';
-import { fitted, widthOf } from './measure';
+import { widthOf } from './measure';
 import type { PieceDef, Plan } from '../../../../core/plan/types';
 
 /** Every kind of the sketch is drawn here. */
@@ -30,34 +33,65 @@ export const letters = (): number =>
 
 // Font sizes of a name in a box (camp.css), the largest first.
 const NAME_SIZES = [12, 11, 10];
+const NAME_WEIGHT = 400;
+const SPOT_WEIGHT = 600;
 
-/**
- * How the name stands in a box of `w` x `h` px: turned when the box is tall, in smaller letters down to 10 px, then cut
- * with «…». Null = no name fits.
- */
-export function boxName(text: string, w: number, h: number, add: number) {
-  const tall = h > w * 1.4;
+/** Buildings and areas: their name stands in them or beside them. */
+export const isArea = (item: CampItem): boolean => item.k === 'building' || item.k === 'yard';
+
+const nameRule = (add: number): NameRule => ({
+  sizes: NAME_SIZES,
+  width: (text, size) => widthOf(text, size + add, NAME_WEIGHT),
+  line: (size) => (size + add) * 1.15,
+  pad: 4,
   // why more free space in a turned name: the mark of a place often stands on the short edge and would cover a letter
-  const room = tall ? h - 18 : w - 4;
-  const width = (size: number, t: string) => widthOf(t, size + add, 400);
-  const size = NAME_SIZES.find((s) => width(s, text) <= room) ?? NAME_SIZES[NAME_SIZES.length - 1]!;
-  const shown = fitted(text, room, size + add, 400);
-  if (!shown || (tall ? w : h) < 14) return null;
-  return { text: shown, size, tall, width: width(size, shown) };
+  padTurned: 18,
+});
+
+// The card of the name of a place or route beside its mark; at the left when the mark is near the right edge.
+function cardOf(item: CampItem, S: number): Box {
+  const spot = spotOf(item);
+  const w = Math.ceil(widthOf(item.label ?? '', 12 + letters(), SPOT_WEIGHT)) + 14;
+  const left = spot.x > CAMP_SIZE.w * 0.75;
+  return { x: left ? spot.x * S - 12 - w : spot.x * S + 12, y: spot.y * S - 10, w, h: 20 };
 }
 
-// The name inside a box.
-function BoxName({ text, w, h }: { text: string; w: number; h: number }) {
-  const name = boxName(text, w, h, letters());
-  if (!name) return null;
+/**
+ * The names of the buildings and areas of a plan in sketch px (core/camp/boxNames).
+ * @param cards the names of the places show beside their marks, so a name outside its box keeps clear of them
+ */
+export function screenNames(plan: Plan<CampItem>, S: number, cards: boolean): Record<string, NameAt> {
+  const places = plan.items.filter(isPlace);
+  const marks = places.map((i) => {
+    const spot = spotOf(i);
+    return { x: spot.x * S - MARK_R, y: spot.y * S - MARK_R, w: 2 * MARK_R, h: 2 * MARK_R };
+  });
+  const boxes = plan.items.filter(isArea).map((i) => ({
+    id: i.id,
+    text: i.label ?? '',
+    box: { x: i.x * S, y: i.y * S, w: i.w * S, h: i.h * S },
+  }));
+  const avoid = cards ? [...marks, ...places.filter((i) => i.label).map((i) => cardOf(i, S))] : marks;
+  return boxNames(boxes, avoid, { w: plan.w * S, h: plan.h * S }, nameRule(letters()));
+}
+
+// The name of a building or area, in the piece's own px.
+function BoxName({ name, left, top }: { name: NameAt; left: number; top: number }) {
+  const step = name.turned ? name.w / name.lines.length : name.h / name.lines.length;
+  const move = `translate(${name.x - left} ${name.y - top})`;
   return (
-    <text
-      className={`camp__boxname camp__boxname--${name.size}`}
-      transform={name.tall ? `translate(${w / 2} ${h / 2}) rotate(-90)` : `translate(${w / 2} ${h / 2})`}
-      dominantBaseline="central"
-    >
-      {name.text}
-    </text>
+    <g transform={name.turned ? `${move} rotate(-90)` : move}>
+      {name.lines.map((line, i) => (
+        <text
+          key={i ? 'second' : 'first'}
+          className={`camp__boxname camp__boxname--${name.size}${name.outside ? ' camp__boxname--out' : ''}`}
+          y={(i - (name.lines.length - 1) / 2) * step}
+          dominantBaseline="central"
+        >
+          {line}
+        </text>
+      ))}
+    </g>
   );
 }
 
@@ -129,10 +163,10 @@ function North({ w, h }: { w: number; h: number }) {
 }
 
 // The name of a place or route beside its mark, on a small card; at the left when the mark is near the right edge.
-function SpotName({ text, x, y, left }: { text: string; x: number; y: number; left: boolean }) {
-  const w = Math.ceil(widthOf(text, 12 + letters(), 600)) + 14;
+function SpotName({ text, card }: { text: string; card: Box }) {
+  const { x, y, w } = card;
   return (
-    <g transform={`translate(${left ? x - 12 - w : x + 12} ${y - 10})`}>
+    <g transform={`translate(${x} ${y})`}>
       <rect className="camp__card" width={w} height={20} rx={3} />
       <text className="camp__spotname" x={w / 2} y={10} dominantBaseline="central">
         {text}
@@ -146,11 +180,12 @@ function Mark({ item, S, names }: { item: CampItem; S: number; names: boolean })
   const x = (spot.x - item.x) * S;
   const y = (spot.y - item.y) * S;
   const text = item.label ?? '';
+  const card = cardOf(item, S);
   return (
     <>
       <circle className="camp__hit" cx={x} cy={y} r={13} />
       <circle className="camp__mark" cx={x} cy={y} r={7} />
-      {names && text && <SpotName text={text} x={x} y={y} left={spot.x > CAMP_SIZE.w * 0.75} />}
+      {names && text && <SpotName text={text} card={{ ...card, x: card.x - item.x * S, y: card.y - item.y * S }} />}
     </>
   );
 }
@@ -175,7 +210,7 @@ export const campLand = (plan: Plan<CampItem>, S: number): ReactNode =>
     ));
 
 // What one piece looks like, from its own 0,0.
-function draw(item: CampItem, S: number, names: boolean): ReactNode {
+function draw(item: CampItem, S: number, names: boolean, name?: NameAt): ReactNode {
   const w = item.w * S;
   const h = item.h * S;
   switch (item.k) {
@@ -202,7 +237,7 @@ function draw(item: CampItem, S: number, names: boolean): ReactNode {
       return (
         <>
           <rect className={'camp__' + item.k} width={w} height={h} />
-          <BoxName text={item.label ?? ''} w={w} h={h} />
+          {name && <BoxName name={name} left={item.x * S} top={item.y * S} />}
         </>
       );
     case 'trees':
@@ -225,14 +260,18 @@ function draw(item: CampItem, S: number, names: boolean): ReactNode {
   }
 }
 
-// why two fixed functions: the drawing tool draws a piece again only when the function or the piece changes
-const RENDER: Readonly<Record<'names' | 'plain', RenderItem<CampItem>>> = {
-  names: (item, S) => draw(item, S, true),
-  plain: (item, S) => draw(item, S, false),
-};
-
-/** The inside of a piece. `names` = the name of a place or route beside its mark. Stable for each value. */
-export const campRender = ({ names }: { names: boolean }): RenderItem<CampItem> => RENDER[names ? 'names' : 'plain'];
+/**
+ * The inside of a piece. `names` = the name of a place or route beside its mark. The names of buildings and areas
+ * depend on the other pieces, so the caller keeps one function for each `plan` (the tool draws again only then).
+ */
+export const campRender =
+  ({ names, plan }: { names: boolean; plan: Plan<CampItem> }): RenderItem<CampItem> =>
+  (item, S) => {
+    if (!isArea(item)) return draw(item, S, names);
+    // why: a piece that is dragged or new is not in the plan as it stands now
+    const others = plan.items.filter((i) => i.id !== item.id);
+    return draw(item, S, names, screenNames({ ...plan, items: [...others, item] }, S, names)[item.id]);
+  };
 
 const ICON = { w: 38, h: 28 };
 

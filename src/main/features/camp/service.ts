@@ -1,12 +1,12 @@
 // The locked drawing of the camp in main: its file, its key and its state.
 //
 // Purpose: `createCampService(dataDir)`: state, create, open, lock, save, change of code and «forget» of
-//   `data/stratopedo.gls`; the wait after wrong codes; one call at a time.
+//   `data/stratopedo.gls`; one call at a time. The file of another office is move.ts; the shared steps are session.ts.
 // Does NOT: encrypt (seal.ts), read the shapes (core/camp/readCamp.ts), register IPC (ipc.ts) or touch the database.
 // Owner layer: main (architecture), `features/camp`. No Electron, so a test runs it.
 // Why: the key and the open drawing live only here, in memory. No code, key or drawing goes to disk in plain, to a log,
 //   to «Ιστορικό» or into an error text, so every error here is a fixed sentence. A start of the app is always locked.
-// Covering test: test/camp-file.test.ts.
+// Covering test: test/camp-file.test.ts, test/camp-file-move.test.ts.
 import fs from 'fs';
 import path from 'path';
 import { performance } from 'perf_hooks';
@@ -14,56 +14,26 @@ import { readCamp } from '../../../core/camp/readCamp';
 import type { CampPlan } from '../../../core/camp/types';
 import type { CampApi } from '../../../shared/ipc/camp';
 import type { Fail } from '../../../shared/ipc/results';
-import { today } from '../../../shared/dates';
-import { writeDurable } from '../../files';
 import { CAMP_FILE } from './copies';
-import { codeProblem, newKey, open as openSeal, sealWith, WRONG_CODE, type Opened, type SealKey } from './seal';
+import { exportTo, importPicked, peekFile, pickFile } from './move';
+import { codeProblem, newKey } from './seal';
+import {
+  dropPicked,
+  fail,
+  LOCKED,
+  NONE,
+  NOT_DONE,
+  NOT_SAVED,
+  plansOf,
+  setAside,
+  shut,
+  stateOf,
+  unlock,
+  write,
+  type Session,
+} from './session';
 
-/** Wrong codes in a row before each next try waits. */
-const FREE_TRIES = 5;
-const WAIT_MS = 30_000;
-
-const NONE = 'Δεν υπάρχει σχέδιο.';
 const EXISTS = 'Υπάρχει ήδη σχέδιο.';
-const LOCKED = 'Το σχέδιο είναι κλειδωμένο.';
-const NOT_SAVED = 'Το σχέδιο δεν αποθηκεύτηκε.';
-const NOT_DONE = 'Δεν έγινε. Δοκίμασε ξανά.';
-
-const fail = (error: string): Fail => ({ ok: false, error });
-
-interface Session {
-  file: string;
-  dir: string;
-  clock: () => number;
-  open: { key: SealKey; plans: CampPlan[] } | null;
-  wrong: number;
-  waitUntil: number;
-}
-
-function write(file: string, key: SealKey, plans: CampPlan[]): void {
-  writeDurable(file, sealWith(key, JSON.stringify({ v: 1, plans })));
-}
-
-function shut(s: Session): void {
-  s.open?.key.key.fill(0);
-  s.open = null;
-}
-
-/** Reads the file with `code`; counts the wrong codes and holds the next try back after `FREE_TRIES`. */
-async function unlock(s: Session, code: unknown): Promise<Opened> {
-  const left = s.waitUntil - s.clock();
-  if (left > 0) return fail('Περίμενε ' + Math.ceil(left / 1000) + ' δευτερόλεπτα.');
-  if (!fs.existsSync(s.file)) return fail(NONE);
-  const found: Opened = codeProblem(code)
-    ? { ok: false, error: WRONG_CODE }
-    : await openSeal(fs.readFileSync(s.file), code as string);
-  if (found.ok) s.wrong = 0;
-  else if (found.error === WRONG_CODE && ++s.wrong >= FREE_TRIES) s.waitUntil = s.clock() + WAIT_MS;
-  return found;
-}
-
-/** The drawing inside an opened file. */
-const plansOf = (json: string): CampPlan[] => readCamp(JSON.parse(json)).plans;
 
 async function create(s: Session, code: string) {
   if (s.open || fs.existsSync(s.file)) return fail(EXISTS);
@@ -120,19 +90,23 @@ async function changeCode(s: Session, old: string, next: string) {
 function forget(s: Session) {
   const there = fs.existsSync(s.file);
   if (!there && !s.open) return fail(NONE);
-  const day = today().split('-').reverse().join('-');
-  let kept: string | undefined;
-  if (there) {
-    const name = (i: number) => path.join(s.dir, 'stratopedo-' + day + (i > 1 ? ' (' + i + ')' : '') + '.gls');
-    let i = 1;
-    while (fs.existsSync(name(i))) i++;
-    kept = name(i);
-    fs.renameSync(s.file, kept);
-  }
+  const kept = there ? setAside(s) : undefined;
   shut(s);
+  dropPicked(s);
   s.wrong = 0;
   s.waitUntil = 0;
   return { ok: true as const, ...(kept && { file: path.basename(kept) }) };
+}
+
+/**
+ * The camp methods of the window, and the open drawing for main's own papers. The two file methods take the path that
+ * ipc.ts got from the file dialog.
+ */
+export interface CampService extends Omit<CampApi, 'campExport' | 'campPick'> {
+  /** The sketches of the open drawing; null while it is locked. In memory only: main's print reads them. */
+  plansNow(): CampPlan[] | null;
+  exportCamp(target: string): Promise<{ ok: true } | Fail>;
+  pickCamp(file: string): Promise<{ ok: true; name: string } | Fail>;
 }
 
 /** Runs the calls one after the other. A thrown error becomes a fixed sentence: it must not carry any content. */
@@ -158,25 +132,44 @@ function queue() {
  * @param dir the `data/` folder
  * @param clock milliseconds that never go back (the wait after wrong codes); a test passes its own
  */
-export function createCampService(dir: string, clock: () => number = () => performance.now()): CampApi {
-  const s: Session = { file: path.join(dir, CAMP_FILE), dir, clock, open: null, wrong: 0, waitUntil: 0 };
+export function createCampService(dir: string, clock: () => number = () => performance.now()): CampService {
+  const s: Session = {
+    file: path.join(dir, CAMP_FILE),
+    dir,
+    clock,
+    open: null,
+    picked: null,
+    wrong: 0,
+    waitUntil: 0,
+  };
   const inTurn = queue();
   return {
     campState: () =>
       inTurn(() =>
         s.open
           ? { ok: true as const, state: 'open' as const, plans: s.open.plans }
-          : { ok: true as const, state: fs.existsSync(s.file) ? ('locked' as const) : ('none' as const) },
+          : { ok: true as const, state: stateOf(s) },
       ),
     campCreate: (code) => inTurn(() => create(s, code)),
     campOpen: (code) => inTurn(() => openDrawing(s, code)),
     campLock: () =>
       inTurn(() => {
         shut(s);
+        dropPicked(s);
         return { ok: true as const };
       }),
     campSave: (plans) => inTurn(() => save(s, plans)),
     campChangeCode: (old, next) => inTurn(() => changeCode(s, old, next)),
     campForget: () => inTurn(() => forget(s)),
+    exportCamp: (target) => inTurn(() => exportTo(s, target)),
+    pickCamp: (file) => inTurn(() => pickFile(s, file)),
+    campPeek: (code, services) => inTurn(() => peekFile(s, code, services)),
+    campImport: (answers) => inTurn(() => importPicked(s, answers)),
+    campDrop: () =>
+      inTurn(() => {
+        dropPicked(s);
+        return { ok: true as const };
+      }),
+    plansNow: () => s.open?.plans ?? null,
   };
 }

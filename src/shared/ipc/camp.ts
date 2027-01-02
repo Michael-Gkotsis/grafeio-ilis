@@ -5,6 +5,7 @@
 // Owner layer: shared/ipc (architecture).
 // Why: kept out of types.ts, which is at its size limit.
 // Covering test: test/ipc-contract.test.ts, test/camp-file.test.ts.
+import type { HereService, LinkMatch } from '../../core/camp/moveLinks';
 import type { CampPlan } from '../../core/camp/types';
 import type { Fail } from './results';
 
@@ -13,6 +14,16 @@ export type CampState = 'none' | 'locked' | 'open';
 
 /** The drawing as main holds it, after a create, open or save. */
 export type CampPlans = { ok: true; plans: CampPlan[] } | Fail;
+
+/** What the chosen file holds: counts and the names of its services, never the drawing. */
+export interface CampPeek {
+  ok: true;
+  sketches: number;
+  places: number;
+  matches: LinkMatch[];
+  /** The state of the drawing of this office: it says what the import does. */
+  here: CampState;
+}
 
 export interface CampApi {
   /** `plans` only when `open`. */
@@ -28,4 +39,14 @@ export interface CampApi {
   campChangeCode(old: string, next: string): Promise<{ ok: true } | Fail>;
   /** The file gets a dated name (`file`) and stays; the state is `none`. */
   campForget(): Promise<{ ok: true; file?: string } | Fail>;
+  /** Only when open: writes a locked copy where the user says. Null = the dialog was closed. */
+  campExport(): Promise<{ ok: true } | Fail | null>;
+  /** The user chooses a file; `name` = its name without the folder. Null = the dialog was closed. */
+  campPick(): Promise<{ ok: true; name: string } | Fail | null>;
+  /** Opens the chosen file with its code. A wrong code counts as in `campOpen`. */
+  campPeek(code: string, services: HereService[]): Promise<CampPeek | Fail>;
+  /** `answers`: `LinkMatch.key` → the id of a service here, or null for none. */
+  campImport(answers: Record<string, string | null>): Promise<CampPlans>;
+  /** Forgets the chosen file. */
+  campDrop(): Promise<{ ok: true } | Fail>;
 }

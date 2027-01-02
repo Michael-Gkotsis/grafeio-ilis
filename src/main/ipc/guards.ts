@@ -82,6 +82,19 @@ const isPics = (pics: unknown): boolean =>
     pics.length <= 60 &&
     pics.every((i) => typeof i?.plan === 'string' && i.plan.length <= 80 && typeof i.png === 'string'));
 
+/** One print of the camp: sketch ids, a day, what shows and the pictures. The sketches themselves never come in. */
+export const isCampPaper = (x: unknown): boolean => {
+  const p = x as { plans?: unknown; day?: unknown; show?: unknown; pics?: unknown; noCadre?: unknown } | null;
+  return (
+    !!p &&
+    isIds(p.plans, 60) &&
+    isIsoDate(p.day) &&
+    oneOf(['names', 'places', 'plain'])(p.show) &&
+    isPics(p.pics) &&
+    (p.noCadre === undefined || p.noCadre === true)
+  );
+};
+
 /** One print job of the weapons room: the drawing or the racks, the chosen keys, a day and the pictures. */
 export const isWeaponPaper = (x: unknown): boolean => {
   const p = x as { what?: unknown; keys?: unknown; day?: unknown; pics?: unknown } | null;
@@ -103,6 +116,7 @@ export const isRoomPaper = (x: unknown): boolean => {
 };
 
 const ROOMS_BAD = 'Λάθος στοιχεία εκτύπωσης των θαλάμων.';
+const CAMP_BAD = 'Λάθος στοιχεία εκτύπωσης του στρατοπέδου.';
 const ARMORY_BAD = 'Λάθος στοιχεία εκτύπωσης της οπλαποθήκης.';
 const CARD_BAD = 'Άγνωστο άτομο ή λάθος στοιχεία της καρτέλας.';
 const isCardHow = oneOf(['xlsx', 'pdf', 'print']);
@@ -140,6 +154,8 @@ export const GUARDS: { readonly [M in InvokeMethod]?: Guard<M> } = {
     firstFail(need(isCardWho, who, CARD_BAD), need(isCardPick, pick, CARD_BAD), need(isCardHow, how, CARD_BAD)),
   roomPreview: (paper) => firstFail(need(isRoomPaper, paper, ROOMS_BAD)),
   roomExport: (paper, how) => firstFail(need(isRoomPaper, paper, ROOMS_BAD), need(isCardHow, how, ROOMS_BAD)),
+  campPreview: (paper) => firstFail(need(isCampPaper, paper, CAMP_BAD)),
+  campPrint: (paper) => firstFail(need(isCampPaper, paper, CAMP_BAD)),
   armoryPreview: (paper) => firstFail(need(isWeaponPaper, paper, ARMORY_BAD)),
   armoryExport: (paper, how) => firstFail(need(isWeaponPaper, paper, ARMORY_BAD), need(isCardHow, how, ARMORY_BAD)),
   exportImer: (req) => firstFail(need(isIsoDate, req?.to, BAD_DATE)),

@@ -19,11 +19,22 @@ export function ManName({ name }: { name: string }) {
   );
 }
 
+/** The office of a man of an office below, after his name; nothing for the unit's own man. */
+export const ManOffice = ({ office }: { office?: string }) =>
+  office ? (
+    <>
+      {' '}
+      <span className="campday__office">{office}</span>
+    </>
+  ) : null;
+
 export interface SeatLineProps {
   /** The seat («1ος», «Λ/Υ»). */
   lead: string;
   /** null = an empty seat. */
   name: string | null;
+  /** The office he comes from, when it is not this one. */
+  office?: string;
   /** The words of the row when the seat is empty. */
   emptyName?: string;
   time: string;
@@ -32,14 +43,17 @@ export interface SeatLineProps {
   onPick?: () => void;
 }
 
-export function SeatLine({ lead, name, emptyName = 'Κενή θέση', time, now, onPick }: SeatLineProps) {
+export function SeatLine({ lead, name, office, emptyName = 'Κενή θέση', time, now, onPick }: SeatLineProps) {
   const empty = name === null;
   const tint = empty ? ' is-empty' : now ? ' is-now' : '';
   return (
     <li className={'campday__row campday__row--seat' + tint}>
       <span className="campday__lbl">{lead}</span>
       <span className="campday__who-cell">
-        <span className="campday__val">{name === null ? emptyName : <ManName name={name} />}</span>
+        <span className="campday__val">
+          {name === null ? emptyName : <ManName name={name} />}
+          <ManOffice office={office} />
+        </span>
         {time && <span className="campday__time">{time}</span>}
       </span>
       {empty && onPick && (

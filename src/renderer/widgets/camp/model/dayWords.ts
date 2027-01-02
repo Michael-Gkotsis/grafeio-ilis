@@ -5,28 +5,17 @@
 // Owner layer: renderer/widgets/camp. Covering test: test/camp-day-screen.test.ts.
 import {
   atHour,
+  cutWords,
   dayText,
   placeText,
+  spanWords,
   type PlaceDay,
   type PlaceState,
   type SeatRow,
   type Span,
 } from '../../../../core/camp/day';
 
-const two = (n: number) => String(n).padStart(2, '0');
-
-// «14» for a whole hour, «14:30» else; midnight at the end of a span is «24».
-function time(min: number, atEnd: boolean): string {
-  const h = two(Math.floor(min / 60) % 24);
-  if (min % 60) return `${h}:${two(min % 60)}`;
-  return atEnd && h === '00' ? '24' : h;
-}
-
-/** «14–16» or «14:30–16». */
-export const cutWords = (cut: Span): string => `${time(cut.start, false)}–${time(cut.end, true)}`;
-
-/** «14–16, 22–24»; '' for the whole day. */
-export const spanWords = (spans: readonly Span[]): string => spans.map(cutWords).join(', ');
+export { cutWords, spanWords };
 
 /** «1 κενή», «3 κενές». */
 export const emptyWords = (n: number): string => (n === 1 ? '1 κενή' : `${n} κενές`);

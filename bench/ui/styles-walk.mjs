@@ -1248,6 +1248,8 @@ const guardCamp = {
     };
     await S.dialog('camp: change code dialog', () => more('Άλλαξε κωδικό…'));
     await S.closeLayers();
+    await S.dialog('camp: open from file dialog', () => more('Άνοιξε από αρχείο…'));
+    await S.closeLayers();
     await S.dialog('camp: delete dialog', () => more('Διαγραφή του σχεδίου…'));
     await S.closeLayers();
     await S.click(/^Σχεδίαση$/);

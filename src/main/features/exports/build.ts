@@ -19,6 +19,8 @@ import { fileNameOf, frouraName } from '../../../shared/fileNames';
 import type { AssetRow } from '../../../core/assets/assets';
 import type { ImerReq } from '../../../shared/imer';
 import type { WeaponPaper } from '../../../core/armory/paper';
+import type { CampPaper } from '../../../core/camp/paper';
+import type { CampPlan } from '../../../core/camp/types';
 import type { CoverTable, RoomPaper } from '../../../core/rooms/paper';
 import type { DutyTotalsAsk } from '../../excelDutyTotals';
 import type { UnitSumLine } from '../../../core/org';
@@ -131,6 +133,7 @@ export type MadeArg =
   | { lines: UnitSumLine[] }
   | { rooms: RoomPaper; table?: CoverTable }
   | { armory: WeaponPaper }
+  | { camp: { paper: CampPaper; plans: CampPlan[] } }
   | { who: CardWho; pick: CardPick };
 // The Excel module of the app's own books, before the signatures
 async function makeBook(what: MadeKind, date: ISODate, s: AppState, arg?: MadeArg) {
@@ -164,6 +167,10 @@ async function makeBook(what: MadeKind, date: ISODate, s: AppState, arg?: MadeAr
       return x.roomsBook(s, (arg as { rooms: RoomPaper }).rooms, (arg as { table?: CoverTable }).table);
     case 'weaponPlans':
       return x.armoryBook(s, (arg as { armory: WeaponPaper }).armory);
+    case 'campPlan': {
+      const { camp } = arg as { camp: { paper: CampPaper; plans: CampPlan[] } };
+      return x.campBook(s, camp.paper, camp.plans);
+    }
     case 'personCard': {
       const a = arg as { who: CardWho; pick: CardPick };
       return x.personCardBook(s, a.who, a.pick, date);

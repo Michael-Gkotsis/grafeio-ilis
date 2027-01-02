@@ -32,6 +32,12 @@
   gap: 8px;
   margin-left: auto;
 }
+/* at 1366 px the buttons and «Σήμερα» stay on one line, so the picture keeps its height */
+@media (max-width: 1439px) {
+  .campday__actions .ui-btn {
+    padding-inline: var(--gap-2);
+  }
+}
 
 /* one joined box; the strip scrolls when the hours do not fit (.strip) */
 .campday__strip {
@@ -286,6 +292,11 @@
 .campday__keep {
   display: inline-block;
   max-width: 100%;
+}
+.campday__office {
+  color: var(--muted-fg);
+  font-size: 12px;
+  font-weight: 400;
 }
 .campday__time {
   font-size: 13px;

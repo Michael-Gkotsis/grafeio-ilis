@@ -65,6 +65,8 @@ export interface MadeMark {
   cols: number;
   /** the heading row (before the header goes in) that repeats on every page; the header rows move it down */
   repeat?: number;
+  /** the column widths are final: signing must not widen them */
+  fixed?: true;
 }
 
 /**
