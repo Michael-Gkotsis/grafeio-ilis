@@ -44,6 +44,20 @@ describe('the name of the service', () => {
   });
 });
 
+describe('the order of the services', () => {
+  it('a service placed above Λ/Υ gets its own rows; the fixed lines of Λ/Υ and Δ/Υ stay as they are', async () => {
+    const s0 = fakeState(30);
+    const day = { ...s0, guards: { [D]: { ly: 3, dy: 5 } } } as AppState;
+    const add = { t: 'addBlock', phase: 'sven', name: 'Πύλη', kind: 'other', armed: false, n: 1, per: 1, hrs: '', codes: ['Π1'] };
+    const last = run(day, add as Command);
+    const first = run(day, { ...add, at: 0 } as Command);
+    expect(blocksOf(first.settings, 'sven').map((b) => b.name).slice(0, 3)).toEqual(['Πύλη', 'Λ/Υ', 'Δ/Υ']);
+    const [a, b] = [await texts(last), await texts(first)];
+    expect([...b].sort()).toEqual([...a].sort());
+    expect(b.slice(0, 8)).toEqual(a.slice(0, 8));
+  });
+});
+
 describe('every seat of the service on the day', () => {
   it('ΗΚΑΙ takes all of them', () => {
     const s = two();

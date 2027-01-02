@@ -104,10 +104,12 @@ describe('one line per service', () => {
     expect(rowLine(gate)).toBe('2 θέσεις · ώρες 08:00-20:00 · κωδικοί Π1, ?');
     expect(rowLine({ ...gate, shift: { every: 120 } })).toBe('2 θέσεις · βάρδιες · κωδικοί Π1, ?');
   });
-  it('«Πιο πάνω / κάτω» skips the deleted ones and stops at the Λ/Υ-Δ/Υ block and at the ends', () => {
+  it('«Πιο πάνω / κάτω» skips the deleted ones, passes Λ/Υ and Δ/Υ like any other service and stops at the ends', () => {
     const mk = (id: string, x: Partial<BlockDef> = {}): BlockDef => ({ ...gate, id, ...x });
-    const all = [mk('ly', { kind: 'ly' }), mk('a'), mk('b', { gone: '2026-12-01' }), mk('c')];
-    expect(moveOf(all, 'a', -1)).toBe(0);
+    const all = [mk('ly1', { kind: 'ly' }), mk('a'), mk('b', { gone: '2026-12-01' }), mk('c')];
+    expect(moveOf(all, 'a', -1)).toBe(-1);
+    expect(moveOf(all, 'ly1', 1)).toBe(1);
+    expect(moveOf(all, 'ly1', -1)).toBe(0);
     expect(moveOf(all, 'a', 1)).toBe(2);
     expect(moveOf(all, 'c', -1)).toBe(-2);
     expect(moveOf(all, 'c', 1)).toBe(0);

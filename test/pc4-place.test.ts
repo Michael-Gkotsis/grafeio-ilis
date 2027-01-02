@@ -114,7 +114,7 @@ describe('τα βήματα και οι απαντήσεις του «Στο χ�
     expect(stepsOf(true)).toBe(PLACED_STEPS);
     expect(stepWhy('place', initialForm(undefined))).toBe('');
   });
-  it('θέση: στο τέλος αν δεν κουνήθηκε (`at` λείπει)· το ▲ δεν περνά το Λ/Υ-Δ/Υ', () => {
+  it('θέση: στο τέλος αν δεν κουνήθηκε (`at` λείπει)· το ▲ περνά και τα Λ/Υ, Δ/Υ ως την αρχή', () => {
     const s = fakeState(10);
     const shown = shownOf(s, 'sven');
     expect(posOf(PLACE_START, shown)).toBe(shown.length);
@@ -122,7 +122,10 @@ describe('τα βήματα και οι απαντήσεις του «Στο χ�
     const at = atOf(s, 'sven', shown.length - 1)!;
     expect(blocksOf(s.settings, 'sven')[at].id).toBe(shown.at(-1)!.id);
     const ly = shown.findIndex((b) => b.kind === 'ly');
-    if (ly >= 0) expect(canMove(shown, ly + 1, -1)).toBe(false);
+    expect(ly).toBe(0);
+    expect(canMove(shown, ly + 1, -1)).toBe(true);
+    expect(atOf(s, 'sven', 0)).toBe(0);
+    expect(canMove(shown, 0, -1)).toBe(false);
     expect(canMove(shown, shown.length, 1)).toBe(false);
   });
   it('το Excel της μονάδας προσφέρεται μόνο με αρχείο και ΤΕΛΕΙΩΜΕΝΟ χάρτη του σετ', () => {
