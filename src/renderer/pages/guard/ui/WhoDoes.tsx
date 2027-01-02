@@ -246,7 +246,7 @@ function table(w: WhoModel) {
 function body(w: WhoModel) {
   const { cols, rows, people, clear } = w;
   if (!cols.length)
-    return <div className="ui-card empty">Δεν υπάρχουν υπηρεσίες στα έντυπα (εκτός από Λ/Υ και Δ/Υ).</div>;
+    return <div className="ui-card empty">Δεν υπάρχουν υπηρεσίες στα έντυπα.</div>;
   if (rows.length === 0)
     return (
       <div className="ui-card empty">

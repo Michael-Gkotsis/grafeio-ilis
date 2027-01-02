@@ -37,10 +37,9 @@ export const shownOf = (state: AppState, phase: Phase): BlockDef[] =>
 /** The place of the new service among `shown`, kept inside 0…`shown.length`. */
 export const posOf = (a: PlaceAnswer, shown: BlockDef[]): number => Math.max(0, Math.min(shown.length, a.pos));
 
-/** Can the new service move one place (`-1` up, `1` down)? Λ/Υ-Δ/Υ is fixed: nothing passes it (as `moveOf` of the cards). */
+/** Can the new service move one place (`-1` up, `1` down)? */
 export function canMove(shown: BlockDef[], pos: number, dir: -1 | 1): boolean {
-  const next = shown[dir < 0 ? pos - 1 : pos];
-  return !!next && next.kind !== 'ly';
+  return !!shown[dir < 0 ? pos - 1 : pos];
 }
 
 /**

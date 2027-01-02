@@ -17,8 +17,8 @@ import { useStore } from '../../../../shared/model';
 export type DutyCol = BlockDef & { inPhase?: string };
 
 /**
- * The duties of the form in force, then the ones that only the other forms have (marked with `inPhase`). Without Λ/Υ-Δ/Υ
- * (set by hand) and without the removed ones.
+ * The duties of the form in force, then the ones that only the other forms have (marked with `inPhase`). Without Λ/Υ and Δ/Υ
+ * (their columns come from `lyColsOf`) and without the removed ones.
  * @param st - the settings
  */
 export function dutyColsOf(st: Settings): DutyCol[] {
@@ -37,7 +37,7 @@ export function dutyColsOf(st: Settings): DutyCol[] {
 }
 
 /**
- * The columns «Λ/Υ» and «Δ/Υ» of the Σ.Ι. table (not of Καταστάσεις), none when no form has the duty. Each carries the
+ * The columns «Λ/Υ» and «Δ/Υ» of the Σ.Ι. and Καταστάσεις tables, none when no form has the duty. Each carries the
  * other duties (`others`) its default «Ναι / Όχι» is computed from.
  * @param st - the settings
  */

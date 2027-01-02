@@ -23,10 +23,23 @@ import { dmy, type ISODate } from '../lib/dates';
 import { dropFutureGuards } from './guards';
 import type { Ctx } from './types';
 
-/** Λ/Υ or Δ/Υ inactive or active: the mark goes on the service and on its seats (an older version reads the seats). */
+/**
+ * The marks of a closed or deleted Λ/Υ or Δ/Υ, repeated on its first seat (`ly`, `dy`): an older version reads only
+ * that. The other seats stay as they are: their `hidden` means «taken out by the number of people», so a mark written
+ * on them and removed later would bring them back.
+ * @see test/ly-dy-screens.test.ts
+ */
+export function lyMarks(b: BlockDef): BlockDef {
+  const [first, ...rest] = b.posts;
+  if (b.kind !== 'ly' || !first) return b;
+  const { hidden: _h, gone: _g, ...bare } = first;
+  const marked: PostDef = { ...bare, ...(b.hidden ? { hidden: true } : {}), ...(b.gone ? { gone: b.gone } : {}) };
+  return { ...b, posts: [marked, ...rest] };
+}
+/** Λ/Υ or Δ/Υ inactive or active, on the service and on its first seat. */
 export function lyHidden(b: BlockDef, hidden: boolean): BlockDef {
-  const mark = <T extends { hidden?: boolean }>({ hidden: _h, ...r }: T) => (hidden ? { ...r, hidden: true } : r);
-  return { ...(mark(b) as BlockDef), posts: b.posts.map((p) => mark(p) as PostDef) };
+  const { hidden: _h, ...rest } = b;
+  return lyMarks(hidden ? { ...rest, hidden: true } : rest);
 }
 /** All post keys of all forms (new keys are unique, Michael 4/11). */
 /** The ΗΚΑΙ column of a duty (`BlockDef.hkCol`): invalid, or the same as the default of the kind = not written (undefined). */

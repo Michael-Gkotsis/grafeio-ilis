@@ -27,9 +27,7 @@
   padding: 6px 10px;
   border-bottom: 1px solid var(--border);
 }
-.place__item--fixed {
-  color: var(--muted-fg);
-}
+
 .place__item--new {
   background: var(--ok-bg);
   border-bottom-color: var(--ok);

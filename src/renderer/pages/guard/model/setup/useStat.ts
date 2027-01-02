@@ -9,7 +9,7 @@ import type { UserLists } from '../../../../../shared/ranks';
 import { statCellOf, type StatCell, type StatConfig } from '../../../../../shared/stat';
 import { useNav, useStore } from '../../../../shared/model';
 import { useToast } from '../../../../shared/ui';
-import { useDutyCols } from './dutyCols';
+import { lyColsOf, useDutyCols } from './dutyCols';
 import { statSetMany } from './whoWords';
 import {
   cellChange,
@@ -36,7 +36,9 @@ export function useStat() {
   const cfg: StatConfig = lists.stat || {};
   const cells = cfg.cells || {};
   const out = cfg.out || {};
-  const cols = useDutyCols();
+  const duty = useDutyCols();
+  // Λ/Υ and Δ/Υ are columns like the others, after them (as in the Σ.Ι. table)
+  const cols = useMemo(() => [...duty, ...lyColsOf(state.settings)], [duty, state.settings]);
   const sections = useMemo(
     () => statSections(lists, cells),
     [lists], // eslint-disable-line react-hooks/exhaustive-deps

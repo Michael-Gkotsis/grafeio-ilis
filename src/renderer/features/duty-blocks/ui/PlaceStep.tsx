@@ -7,7 +7,6 @@
 // Why: the step is optional; «Παράλειψη» keeps the service as it is today (last on the paper, the unit's Excel only through «Χάρτης…»).
 // Covering test: test/pc4-place-screen.test.ts.
 import { Button, Select, type ValueEvent } from '../../../shared/ui';
-import { cx } from '../../../shared/lib/cx';
 import { tipProps } from '../../../shared/lib/fieldTips';
 import { EXCEL_AFTER, excelRows, fileName, newRowsText, placeQuestion, seatsText, svcValueOf } from '../model/place';
 import type { PlaceState } from '../model/usePlace';
@@ -22,13 +21,13 @@ export interface PlaceStepProps {
   id: string;
 }
 
-/** Why a move is closed: the list ends there, or the Λ/Υ-Δ/Υ is next (nothing passes it). */
-const EDGE = 'Πιο πέρα δεν πάει: η λίστα τελειώνει ή ακολουθεί το Λ/Υ-Δ/Υ, που μένει στη θέση του.';
+/** Why a move is closed. */
+const EDGE = 'Πιο πέρα δεν πάει: η λίστα τελειώνει.';
 
 /** One line of the order list: a service of the set. */
-function Row({ name, fixed }: { name: string; fixed: boolean }) {
+function Row({ name }: { name: string }) {
   return (
-    <li className={cx('place__item', fixed && 'place__item--fixed')}>
+    <li className="place__item">
       <span className="place__grip" aria-hidden="true">
         ⋮⋮
       </span>
@@ -66,7 +65,7 @@ function Order({ place, name }: { place: PlaceState; name: string }) {
       </Button>
     </li>
   );
-  const rows = place.shown.map((b) => <Row key={b.id} name={b.name} fixed={b.kind === 'ly'} />);
+  const rows = place.shown.map((b) => <Row key={b.id} name={b.name} />);
   return <ol className="place__list">{[...rows.slice(0, place.pos), here, ...rows.slice(place.pos)]}</ol>;
 }
 

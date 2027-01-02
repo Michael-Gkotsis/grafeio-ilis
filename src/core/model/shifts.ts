@@ -9,6 +9,8 @@
 // Covering test: test/shifts.test.ts.
 import { normTime } from '../lib/time';
 
+/** The stored hours of a seat that is on the whole duty day: read as «from the change hour to the change hour». */
+export const FULL_DAY = '14:00 → 14:00';
 /** 2-hour shifts, cycle 14:00 → 14:00 (sample «ΦΡΟΥΡΑ»): the defaults when the duty has no shifts of its own. */
 export const ROT = [
   ['14:00-16:00', '22:00-00:00', '06:00-08:00'],

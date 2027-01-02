@@ -37,7 +37,8 @@ describe('PD.2a: the model', () => {
     const rows = shareRows(mk(), D);
     expect(rows.find((r) => r.name === 'Πύλη')).toMatchObject({ shared: false, who: 'organic' });
     expect(rows.find((r) => r.name === 'Σκοπιά')).toMatchObject({ shared: true, who: 'both' });
-    expect(rows.some((r) => /Λ\/Υ|Δ\/Υ/.test(r.name))).toBe(false);
+    // Michael 2/1/2027: Λ/Υ and Δ/Υ are services like the others, not shared until the user says so
+    expect(rows.filter((r) => /^[ΛΔ]\/Υ$/.test(r.name)).map((r) => r.shared)).toEqual([false, false]);
   });
   it('«Μόνο ΕΣΣΟ»: shared, and «Ποιος κάνει τι» lets in only guests', () => {
     const s = mk();

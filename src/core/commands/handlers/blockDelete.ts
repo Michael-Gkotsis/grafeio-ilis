@@ -17,7 +17,7 @@ import { phaseDelWhy } from '../phases';
 import { dropFutureGuards } from '../guards';
 import { dropServiceRows, svcRefOf } from '../../excel-in/cellMapDrop';
 import type { StoredCellMap } from '../../model/cellMapStore';
-import { lyHidden } from '../blocks';
+import { lyHidden, lyMarks } from '../blocks';
 import { JOINT_LY, splitLy } from '../../model/splitLy';
 
 /** A duty as deleted: hidden, without keep, with the day it was deleted. */
@@ -25,11 +25,6 @@ const goneBlock = (b: BlockDef, day: ISODate): BlockDef => {
   const { keep: _k, ...r } = b;
   return { ...r, hidden: true, gone: day, posts: b.posts.map((p) => ({ ...p })) };
 };
-/** Λ/Υ or Δ/Υ as deleted: the marks go on the service and on its seats (an older version reads only the seats). */
-const goneLy = (b: BlockDef, day: ISODate): BlockDef => ({
-  ...goneBlock(b, day),
-  posts: b.posts.map((p) => ({ ...p, hidden: true, gone: day })),
-});
 /** Λ/Υ or Δ/Υ by the key of one of its seats: how an older version names it (`id: 'ly'` with `k`). */
 const lyOf = (list: BlockDef[], k: string | undefined): BlockDef | undefined =>
   k ? list.find((x) => x.kind === 'ly' && x.posts.some((p) => p.k === k)) : undefined;
@@ -131,7 +126,7 @@ export function handleDelBlock(s: AppState, c: CommandOf<'delBlock'>, ctx: Ctx):
   if (c.k && (!b || goneSeat(b, c.k))) throw noLy(c.k);
   if (!c.k && c.id === JOINT_LY) throw new Error('Ο Λ/Υ και ο Δ/Υ διαγράφονται ένας-ένας');
   if (!b || b.gone) throw new Error('Δεν βρέθηκε η υπηρεσία');
-  const nb = b.kind === 'ly' ? goneLy(b, ctx.today) : goneBlock(b, ctx.today);
+  const nb = lyMarks(goneBlock(b, ctx.today));
   const keys = b.posts.map((x) => x.k);
   // its duties from tomorrow on go away (as for «Ανενεργή»); past ones stay in the check, with their codes
   const { guards, gone } = dropFutureGuards(s, ctx, c.phase, new Set(keys));
@@ -159,8 +154,7 @@ export function handleRestoreBlock(s: AppState, c: CommandOf<'restoreBlock'>): R
   const b = lyOf(list, c.k) ?? list.find((x) => x.id === c.id);
   if (!b || (c.k ? !goneSeat(b, c.k) : !b.gone)) throw new Error('Δεν βρέθηκε διαγραμμένη υπηρεσία');
   const bare = <T extends { gone?: ISODate; hidden?: boolean }>({ gone: _g, hidden: _h, ...r }: T) => r;
-  const back = bare(b) as BlockDef;
-  const nb: BlockDef = b.kind === 'ly' ? { ...back, posts: b.posts.map((x) => bare(x)) } : back;
+  const nb = lyMarks(bare(b) as BlockDef);
   return {
     state: {
       ...s,

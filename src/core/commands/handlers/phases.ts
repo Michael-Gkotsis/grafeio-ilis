@@ -34,6 +34,7 @@ import {
   usedKeys,
   fillCodes,
   lyHidden,
+  lyMarks,
   shapeTxt,
 } from '../blocks';
 import { dropFutureGuards } from '../guards';
@@ -255,7 +256,7 @@ export function handleEditBlock(s: AppState, c: CommandOf<'editBlock'>, ctx: Ctx
   // have hours (Michael, 4/11)
   if (nb.posts.some((p) => p.rot != null) && shiftGroups(nb).length !== 4 && !hasShift(nb.shift))
     nb.shift = { every: 120 };
-  list[i] = nb;
+  list[i] = lyMarks(nb); // «Ενεργή» of the edit form: the first seat of Λ/Υ or Δ/Υ carries the mark too
   const settings = fillCodes(withBlocks(s.settings, c.phase, list), c.phase, b.id);
   const errs = codeErrors(settings, { phase: c.phase, id: b.id });
   if (errs.length) throw new Error(errs[0]);

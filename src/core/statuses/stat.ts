@@ -160,7 +160,9 @@ export function statSummary(
       (noOutOf(s, lists) ? 'Δεν βγαίνει έξοδο' : 'Βγαίνει έξοδο')
     );
   const r = statRowOf(s, lists);
-  const bs = blocks.filter((b) => b.kind !== 'ly' && !b.hidden);
+  // Λ/Υ and Δ/Υ are named only where the user changed a cell of theirs (as `statOn` counts them)
+  const named = (b: Blk & { id: string }) => b.kind !== 'ly' || (!!r && statCellOf(lists, r.type, r.own, b).from !== 'def');
+  const bs = blocks.filter((b) => !b.hidden && named(b));
   if (!r || !bs.length) return effects(TYPES[s.type], lists);
   const of = (v: StatCell) => bs.filter((b) => statCellOf(lists, r.type, r.own, b).v === v).map((b) => b.name);
   const no = of('no'),

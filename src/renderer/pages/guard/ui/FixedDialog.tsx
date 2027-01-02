@@ -27,8 +27,11 @@ export function FixedDialog({ onClose, block }: FixedDialogProps) {
   const toast = useToast();
   const pm = personMap(state.people);
   const both = block === JOINT_LY;
-  const title = both ? 'Λ/Υ και Δ/Υ' : blocksOf(state.settings).find((x) => x.id === block)?.name || '';
   const ps = postsOf(state.settings).filter((x) => (both ? x.kind === 'ly' : x.block === block));
+  // the names of the services asked for, as the office writes them
+  const title = [...new Set(ps.map((x) => x.block))]
+    .map((id) => blocksOf(state.settings).find((b) => b.id === id)?.name)
+    .join(' και ');
   const [f, setF] = useState<Fixed>({ ...(state.settings.fixed || {}) });
   // PR 2.19 (Q9): posts whose permanent person does NOT come on a weekend or a holiday (missing = comes, as before)
   const [noWk, setNoWk] = useState<Record<string, true | undefined>>({ ...(state.settings.fixedNoWk || {}) });

@@ -6,12 +6,9 @@ import {
   blockRows,
   goneRows,
   hideWhy,
-  lyActiveTip,
-  lyPosts,
   armedTip,
   codesText,
   currentPhase,
-  isLy,
   postsWord,
   shapeText,
   shownPosts,
@@ -55,38 +52,35 @@ describe('Υπηρεσίες view', () => {
     expect(stateWord({ ...b, hidden: false, armed: false })).toBe('άοπλη');
   });
 
-  it('keeps the Λ/Υ and Δ/Υ blocks always active and without an armed tip', () => {
-    const ly = { ...blocks()[0], kind: 'ly' } as ReturnType<typeof blocks>[number];
-    expect(isLy(ly)).toBe(true);
-    expect(activeTip(ly)).toMatch(/^Ο Λ\/Υ και ο Δ\/Υ μένουν πάντα ενεργοί/);
-    expect(armedTip(ly)).toBeUndefined();
+  it('says of Λ/Υ what it says of every service (Michael 2/1/2027: two services like the others)', () => {
+    const ly = blocks().find((x) => x.kind === 'ly')!;
+    const other = blocks().find((x) => x.kind !== 'ly')!;
+    expect(activeTip({ ...ly, hidden: false })).toBe(activeTip({ ...other, hidden: false }));
+    expect(activeTip({ ...ly, hidden: true })).toBe(activeTip({ ...other, hidden: true }));
   });
 
   it('has a tip for an inactive and for an active block', () => {
     const b = blocks().find((x) => x.kind !== 'ly')!;
     expect(activeTip({ ...b, hidden: true })).toMatch(/^Ανενεργή: /);
     expect(activeTip({ ...b, hidden: false })).toMatch(/^Ξετσέκαρε /);
-    expect(armedTip(b)).toMatch(/^Σε ένοπλη θέση δεν μπαίνουν /);
+    expect(armedTip()).toMatch(/^Σε ένοπλη θέση δεν μπαίνουν /);
     expect(WEAPON_TIP).toMatch(/^Δικό του: .* Της θέσης: /);
   });
 
-  it('lists deleted services and the Λ/Υ / Δ/Υ rows one by one (Michael 1/12)', () => {
+  it('lists deleted services; Λ/Υ and Δ/Υ are rows of the one list (Michael 1/12, 2/1/2027)', () => {
     const [ly, dy] = blocks().filter((x) => x.kind === 'ly');
     const b = blocks().find((x) => x.kind !== 'ly')!;
-    const list = [
-      ly,
-      { ...dy, posts: dy.posts.map((p) => ({ ...p, hidden: true, gone: '2026-12-01' })) },
-      { ...b, hidden: true, gone: '2026-12-02' },
-    ];
+    const list = [ly, { ...dy, hidden: true, gone: '2026-12-01' }, { ...b, hidden: true, gone: '2026-12-02' }];
     expect(goneRows(list)).toEqual([
-      { id: dy.id, k: 'dy', name: 'Δ/Υ', day: '2026-12-01' },
+      { id: dy.id, name: 'Δ/Υ', day: '2026-12-01' },
       { id: b.id, name: b.name, day: '2026-12-02' },
     ]);
-    expect(lyPosts(list).map((r) => r.x.k)).toEqual(['ly']);
-    expect(blockRows(list)).toEqual([]);
-    expect(blockRows(blocks()).some((x) => x.kind === 'ly')).toBe(false);
-    expect(lyActiveTip(true)).toMatch(/^Ανενεργός: /);
-    expect(lyActiveTip(false)).toMatch(/^Ξετσέκαρε /);
+    expect(blockRows(list)).toEqual([ly]);
+    expect(
+      blockRows(blocks())
+        .filter((x) => x.kind === 'ly')
+        .map((x) => x.name),
+    ).toEqual(['Λ/Υ', 'Δ/Υ']);
   });
 
   it('«Κρύψε» is grey for the form in force', () => {

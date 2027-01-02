@@ -7,7 +7,7 @@
 // Why: post keys are stored in the history; resizing may hide posts but never delete or rename them.
 // @decision Michael 4/11: the shape of a duty = how many numbers and how many people per number.
 // Covering tests: test/shifts.test.ts, test/own-phases.test.ts, test/no-block.test.ts.
-import { DEFAULT_DUTY_START, ROT, hasShift, shiftSlots, toMin } from './shifts';
+import { FULL_DAY, DEFAULT_DUTY_START, ROT, hasShift, shiftSlots, toMin } from './shifts';
 import type { BlockDef, Post, PostDef } from './duty';
 
 /**
@@ -27,7 +27,9 @@ export const shiftGroups = (b: BlockDef) => {
 /** Shape of a duty (Michael, 4/11): how many numbers and how many people in each number, from the visible posts. */
 export function blockShape(b: BlockDef): { nums: number; per: number } {
   const g = new Map<string, number>();
-  for (const p of b.posts) if (!p.hidden) g.set(groupKey(p), (g.get(groupKey(p)) || 0) + 1);
+  // the first seat of Λ/Υ or Δ/Υ also carries the mark «closed», so it counts even then
+  const out = (p: PostDef) => p.hidden && !(b.kind === 'ly' && p === b.posts[0]);
+  for (const p of b.posts) if (!out(p)) g.set(groupKey(p), (g.get(groupKey(p)) || 0) + 1);
   return g.size ? { nums: g.size, per: Math.max(...g.values()) } : { nums: 1, per: 1 };
 }
 // Limits for editing a duty (Michael, 11/11: more than 10 people); letters α–κ for the people of one number.
@@ -143,7 +145,7 @@ export function buildPosts(blocks: BlockDef[], start: string = DEFAULT_DUTY_STAR
       // with own shifts, a number without any shift has no hours (null), not an empty list
       const mine = sl ? sl[groups.indexOf(groupKey(p))] : undefined;
       const slots = sl ? (sh!.list?.length && !mine?.length ? null : mine || null) : p.rot != null ? def[p.rot] : null;
-      const hrs = p.hrs === '14:00 → 14:00' ? start + ' → ' + start : p.hrs; // Λ/Υ, Δ/Υ: the whole cycle
+      const hrs = p.hrs === FULL_DAY ? start + ' → ' + start : p.hrs; // Λ/Υ, Δ/Υ: the whole cycle
       return {
         ...p,
         ...(hrs !== p.hrs ? { hrs } : {}),
