@@ -9,16 +9,17 @@
 import type { BuildCol, BuildOpts, BuildTable, RepKind, RepTable, Report } from '../model/reportTypes';
 import type { AppState } from '../model/state';
 import { THINGS } from '../tableview/things/catalogue';
-import type { PeriodSpec, ThingKey } from '../tableview/types';
+import type { PeriodSpec } from '../tableview/types';
 import { BLANK_ROWS } from './kinds';
 import { colsForKind } from './kindCols';
 import { defaultPick, pickForKind } from './picks';
 import { blankBuild, PRESETS } from './presets';
-import type { RecDef } from './recShape';
+import type { RecDef, RecOf } from './recShape';
 import { X_KEY, xDefs } from './xCols';
 
 // why: «today» for what is true of a day, a month for what is counted over days, the coming days for «Λήξεις»
-const PERIOD: Record<ThingKey, PeriodSpec> = {
+const PERIOD: Record<RecOf, PeriodSpec> = {
+  soldier: { k: 'today' },
   cadre: { k: 'today' },
   status: { k: 'today' },
   seat: { k: 'today' },
@@ -42,7 +43,8 @@ const PERIOD: Record<ThingKey, PeriodSpec> = {
 };
 
 // as many as a portrait page holds next to the name
-const COLS: Record<ThingKey, string[]> = {
+const COLS: Record<RecOf, string[]> = {
+  soldier: ['f.rank'],
   cadre: ['cadre.rank', 'cadre.role', 'cadre.state'],
   status: ['status.kind', 'status.why', 'status.from', 'status.to'],
   seat: ['seat.day', 'seat.service', 'seat.seat', 'seat.hours'],
@@ -72,24 +74,38 @@ for (const k of ['aev.km', 'aev.kmsince']) DOTTED.add(X_KEY + k);
 /** The options a new column of a table of records starts with. */
 export const recColOpts = (key: string): { dot: true } | undefined => (DOTTED.has(key) ? { dot: true } : undefined);
 
-export const newRec = (of: ThingKey): RecDef => ({ v: 1, of, period: PERIOD[of] });
+/** @param many - the rows come from all the offices (the choice can be changed on «Ποια μπαίνουν») */
+export const newRec = (of: RecOf, many?: boolean): RecDef => ({
+  ...(many ? { v: 2 as const, offices: {} } : { v: 1 as const }),
+  of,
+  period: PERIOD[of],
+});
 
-/** Α/Α, the name of the record and its first columns. */
-export function recCols(s: AppState, of: ThingKey): BuildCol[] {
-  const defs = xDefs(s, of);
+// a list of people of many offices reads «Γραφείο, βαθμός, ονοματεπώνυμο»
+const PEOPLE: readonly RecOf[] = ['soldier', 'cadre'];
+const RANKS = ['f.rank', 'cadre.rank'];
+
+/** Α/Α, the name of the record and its first columns; with `many` also «Γραφείο». */
+export function recCols(s: AppState, of: RecOf, many?: boolean): BuildCol[] {
+  const defs = xDefs(s, of, many);
   const pick = (id: string) => defs.find((d) => d.k === X_KEY + id);
+  const people = !!many && PEOPLE.includes(of);
+  const rank = COLS[of].filter((id) => RANKS.includes(id));
+  const ids = people ? [...rank, 'label'] : ['label', ...COLS[of]];
   return [
     { f: 'aa', h: 'Α/Α', w: 'narrow' },
-    ...['label', ...COLS[of]].flatMap((id): BuildCol[] => {
+    ...[...(many ? ['office'] : []), ...ids].flatMap((id): BuildCol[] => {
       const d = pick(id);
       const o = d && recColOpts(d.k);
-      return d ? [{ f: d.k, h: d.head, w: 'auto', ...(o ? { o } : {}) }] : [];
+      const h = people && id === 'label' ? 'ΟΝΟΜΑΤΕΠΩΝΥΜΟ' : d?.head;
+      return d ? [{ f: d.k, h: h!, w: 'auto', ...(o ? { o } : {}) }] : [];
     }),
   ];
 }
 
 // as the title: the name follows the thing only while it is the one a start gave, never the name the user wrote
-const NAME_GEN: Record<ThingKey, string> = {
+const NAME_GEN: Record<RecOf, string> = {
+  soldier: 'στρατιωτών',
   cadre: 'στελεχών',
   status: 'καταστάσεων',
   seat: 'υπηρεσιών',
@@ -121,15 +137,17 @@ export interface FormParts {
   build: BuildOpts;
 }
 /** What a table becomes. */
-export type Target = { of: ThingKey; kind?: undefined } | { kind: RepKind; of?: undefined };
+export type Target =
+  | { of: RecOf; many?: boolean; kind?: undefined }
+  | { kind: RepKind; of?: undefined; many?: undefined };
 
-const autoTitle = (of: ThingKey): string => 'ΚΑΤΑΣΤΑΣΗ ' + THINGS[of].gen;
+const autoTitle = (of: RecOf): string => 'ΚΑΤΑΣΤΑΣΗ ' + (of === 'soldier' ? 'ΣΤΡΑΤΙΩΤΩΝ' : THINGS[of].gen);
 const PLAIN = 'ΚΑΤΑΣΤΑΣΗ';
 
 // the titles the app itself writes: those of the ready examples and of an empty form
 const APP_TITLES = new Set(['', PLAIN, ...PRESETS.map((p) => p.opts.title)]);
 // the title follows the thing only while it is the one the app gave
-function titleFor(title: string, was: ThingKey | undefined, of: ThingKey | undefined): string {
+function titleFor(title: string, was: RecOf | undefined, of: RecOf | undefined): string {
   const own = !APP_TITLES.has(title) && !(was && title === autoTitle(was));
   if (own) return title;
   return of ? autoTitle(of) : PLAIN;
@@ -148,7 +166,7 @@ function whoOf<T extends Report | RepTable>(t: T, to: Target): T {
     ...rest,
     kind,
     ...(blank ? { pick: { ...base.pick, mode: 'all', n: blank }, sort: 'pick' } : { pick: base.pick, sort: base.sort }),
-    ...(to.of ? { rec: newRec(to.of) } : {}),
+    ...(to.of ? { rec: newRec(to.of, to.many) } : {}),
   } as T;
 }
 
@@ -159,7 +177,7 @@ function buildOf<T extends BuildTable | BuildOpts>(s: AppState, t: T, to: Target
   return {
     ...rest,
     ...(to.of ? { kind: 'blank' } : 'kind' in rest ? { kind: to.kind } : {}),
-    cols: to.of ? recCols(s, to.of) : listCols(to.kind),
+    cols: to.of ? recCols(s, to.of, to.many) : listCols(to.kind),
     ...(nrows ? { nrows } : {}),
   } as unknown as T;
 }
@@ -177,7 +195,7 @@ export function setFileTable(r: Report, i: number, to: Target): Report {
 /** Table `i` (0 = the first) becomes `to`. Call it to make a table of records, or to leave one. */
 export function setTable(s: AppState, { r, build }: FormParts, i: number, to: Target): FormParts {
   if (i === 0) {
-    const was = r.rec?.of === 'soldier' ? undefined : r.rec?.of;
+    const was = r.rec?.of;
     return {
       r: { ...whoOf(r, to), split: 'none', splitBy: undefined },
       build: { ...buildOf(s, build, to), title: titleFor(build.title, was, to.of) },

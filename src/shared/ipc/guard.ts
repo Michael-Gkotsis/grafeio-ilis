@@ -64,7 +64,7 @@ export const GUARD = Object.fromEntries([
   ...kinds('fail', 'orgOpenInvite orgSend orgAnswer orgNext orgCommon orgCommonLeave orgTake srcPick srcRead wpnPick srcSave srcImport srcApply'),
   ...kinds('fail', 'srcPeople srcPlan srcWrite srcNewFile formPick formInfo formSave tplModel tplTry tplSave'),
   ...kinds('fail', 'tplRestore listModel listTry mapModel mapTry mapSave mapCopy printFile essoInfo essoRoster'),
-  ...kinds('fail', 'essoStart essoPick essoRestore repUpload repInspect repBuild repPreview layoutPreview'),
+  ...kinds('fail', 'essoStart essoPick essoRestore repUpload repInspect repBuild repPreview layoutPreview repOffices'),
   ...kinds('fail', 'formPreview repRun essoEndArchive cardPreview cardExport armoryPreview armoryExport'),
   // the locked drawing of the camp is a file of the own office
   ...kinds('fail', 'campState campCreate campOpen campLock campSave campChangeCode campForget'),

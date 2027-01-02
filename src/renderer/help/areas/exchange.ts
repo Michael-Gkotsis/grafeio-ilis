@@ -14,7 +14,10 @@ export const exchangeArea: HelpArea = {
       title: 'Στείλε και πάρε',
       tasks: ['exchange-send', 'exchange-auto', 'exchange-take', 'noapp-excel', 'org-order', 'org-order-cancel', 'org-common'],
     },
-    { title: 'Δούλεψε για όλη τη μονάδα', tasks: ['org-view-office', 'org-unit-papers', 'org-office-move'] },
+    {
+      title: 'Δούλεψε για όλη τη μονάδα',
+      tasks: ['org-view-office', 'org-unit-papers', 'org-offices-form', 'org-office-move'],
+    },
     { title: 'Πολλοί υπολογιστές στο ίδιο γραφείο', tasks: ['desk-invite', 'desk-sync', 'desk-proposal'] },
   ],
   refs: ['set-level', 'set-noapp'],
@@ -169,6 +172,21 @@ export const exchangeTasks: HelpTask[] = [
 
 Βγαίνει Excel από τα αντίγραφα των γραφείων.
 ! Γραφείο με παλιά στοιχεία γράφεται στις προειδοποιήσεις.`,
+  },
+  {
+    id: 'org-offices-form',
+    title: 'Βγάλε μία λίστα από όλα τα γραφεία',
+    go: { view: 'reports', params: { repTab: 'ready' }, label: 'Έντυπα' },
+    needs: 'reports',
+    keys: 'έντυπο, όλα τα γραφεία, λόχοι, οχήματα μονάδας, λίστα λόχων, κοινή λίστα',
+    body: `1. «Έντυπα» › «+ Νέο έντυπο» › «Απλή λίστα».
+2. Στο «Ποιους αφορά» διάλεξε τι γράφει η λίστα, π.χ. «Οχήματα».
+3. Στο επόμενο βήμα, στο «Από ποια γραφεία», τσέκαρε «Όλα τα γραφεία» ή μόνο όσα θέλεις.
+4. Στο «Ο πίνακας» διάλεξε «Ένας, με στήλη «Γραφείο»» ή «Ένας για κάθε γραφείο».
+5. Στον «Έλεγχο» πάτα «Αποθήκευση και Βγάλε».
+
+Κάθε γραφείο μπαίνει με τα τελευταία στοιχεία που έστειλε.
+! Το «Από ποια γραφεία» φαίνεται μόνο όταν έχεις γραφεία κάτω από το δικό σου.`,
   },
   {
     id: 'org-office-move',

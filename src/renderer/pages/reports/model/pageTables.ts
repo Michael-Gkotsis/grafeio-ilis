@@ -23,8 +23,9 @@ import { setKind, type PageCtx } from './pageTpl';
 import { kindLbl, nGr } from './text';
 import { recLabel } from '../../../../core/reports/recOffer';
 import { nameFollowing, setFileTable, setTable, type Target } from '../../../../core/reports/recTable';
-import type { ThingKey } from '../../../../core/tableview/types';
+import type { RecOf, RecOffices } from '../../../../core/reports/recTypes';
 import { recOf } from './recPage';
+import { withOfficeCol, withOffices } from './recOffices';
 
 /** The most tables with rows, and the most tables with numbers, a form holds. */
 export const MAX_TABLES = 6,
@@ -36,7 +37,8 @@ export interface TablesIn {
   mode: Mode | null;
   build: BuildOpts | null;
   /** Who and how many rows each table with rows takes (0 = the first). */
-  tinfo: { txt: string; cnt: number }[];
+  /** `cnt` is missing for a table of many offices until main has answered. */
+  tinfo: { txt: string; cnt?: number }[];
   /** The closed functions (a «ΗΚΑΙ» table says no «ΗΚΑΙ» when that is closed). */
   st?: Pick<Settings, 'hide'>;
 }
@@ -84,6 +86,10 @@ const tabKind = (a: Pick<TablesIn, 'r' | 'mode' | 'build'>, i: number): RepKind 
 // a «Κενός πίνακας» with no list has rows of the user, not people: its button shows no number
 const counted = (a: Pick<TablesIn, 'r' | 'mode' | 'build'>, i: number): boolean =>
   tabKind(a, i) !== 'blank' || !!(i === 0 ? a.r.src : a.r.more?.[i - 1]?.src) || !!recOf(a.r, i);
+const countOf = (a: TablesIn, i: number): string => {
+  const n = counted(a, i) ? a.tinfo[i]?.cnt : undefined;
+  return n === undefined ? '' : ' · ' + n;
+};
 
 /** The buttons of the line: «1 · Στρατιώτες · 42», «2 · Στελέχη · 14», then «Αριθμοί 1». */
 export function tableChips(a: TablesIn): TableChip[] {
@@ -94,7 +100,7 @@ export function tableChips(a: TablesIn): TableChip[] {
     label:
       i === 0 && noRows(a)
         ? '1 · Χωρίς πίνακα ατόμων'
-        : i + 1 + ' · ' + tabName(a, i) + (counted(a, i) && a.tinfo[i] ? ' · ' + a.tinfo[i].cnt : ''),
+        : i + 1 + ' · ' + tabName(a, i) + countOf(a, i),
   }));
   return [
     ...rows,
@@ -119,7 +125,7 @@ export function glanceRows(a: TablesIn): string[] {
           tabName(a, i) +
           ': ' +
           (a.tinfo[i]?.txt || '') +
-          (counted(a, i) ? ' · ' + (a.tinfo[i]?.cnt ?? 0) : ''),
+          countOf(a, i),
     ),
     ...vals.map(
       (v, i) => 'Αριθμοί ' + (i + 1) + (v.title?.trim() ? ' · ' + v.title.trim() : '') + ': ' + nGr(v.rows.length),
@@ -156,6 +162,23 @@ export function openTab(a: Pick<TablesIn, 'r' | 'mode' | 'build'>, cti: number):
 
 /** The kind of the open table: the names of the steps follow it («Οι γραμμές» for a «Κενός πίνακας»). */
 export const openKind = tabKind;
+
+// the offices of the table `i`, and the column «Γραφείο» with them on a form the app makes
+function putOffices(c: PageCtx, i: number, offices: RecOffices | undefined) {
+  const { r, mode, build } = c;
+  const sub = i ? r.more?.[i - 1] : undefined;
+  const rec = i ? sub?.rec : r.rec;
+  if (!rec) return;
+  const next = withOffices(rec, offices);
+  if (i) c.upd({ more: (r.more || []).map((t) => (t.id === sub!.id ? { ...t, rec: next } : t)) });
+  else c.upd({ rec: next });
+  if (mode !== 'build' || !build) return;
+  const cols = <T extends { cols: BuildOpts['cols'] }>(t: T): T => ({
+    ...t,
+    cols: withOfficeCol(t.cols, rec.offices, offices),
+  });
+  c.setBuild(i ? { ...build, more: (build.more || []).map((t) => (t.id === sub!.id ? cols(t) : t)) } : cols(build));
+}
 
 /**
  * The actions of the page on its tables. «+ Πίνακας» of a form the app makes opens the new table on «Ποιους αφορά»;
@@ -197,11 +220,14 @@ export function tableActions(c: PageCtx, goStep: (i: number) => void) {
   };
   return {
     /** The table `i` becomes a table of records of `of`. */
-    setTableThing: (i: number, of: ThingKey) => {
-      if (recOf(r, i) === of) return;
-      if (mode === 'build') return switchTable(i, { of });
-      if (tpl) switchFile(i, { of });
+    setTableThing: (i: number, of: RecOf, many?: boolean) => {
+      const now = (i ? r.more?.[i - 1] : r)?.rec;
+      if (recOf(r, i) === of && !!now?.offices === !!many) return;
+      if (mode === 'build') return switchTable(i, { of, many });
+      if (tpl) switchFile(i, { of, many });
     },
+    /** The offices the table `i` takes its rows from; a form the app makes also gets or loses the column «Γραφείο». */
+    setRecOffices: (i: number, offices: RecOffices | undefined) => putOffices(c, i, offices),
     addTable: () => {
       if (mode === 'build' && build) {
         const setO = c.setBuild as Dispatch<SetStateAction<BuildOpts>>;

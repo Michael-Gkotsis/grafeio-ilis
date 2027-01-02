@@ -19,17 +19,23 @@ export const ANA_TITLE = 'Πίνακας από τις «Αναλύσεις»';
 /** Where the rows of such a table come from. */
 export const ANA_ROWS = 'Οι γραμμές του βγαίνουν από τις «Αναλύσεις», για τη μέρα του εντύπου';
 /** The name of the kind of a table on the form page; `ana` = the table comes from «Αναλύσεις». */
-export const tableWord = (kind: RepKind, ana?: unknown, rec?: RecDef): string => (ana ? ANA_TITLE : rec ? recLabel(rec.of) : kindLbl(kind));
+export const tableWord = (kind: RepKind, ana?: unknown, rec?: RecDef): string =>
+  ana ? ANA_TITLE : rec ? recLabel(rec.of) + (rec.offices ? ' από πολλά γραφεία' : '') : kindLbl(kind);
 
 /** What the table is: «Πίνακας ατόμων με 4 στήλες», or «Πίνακας μιας ερώτησης των Αναλύσεων». */
 export function anaWhat(a: AnaTable, s?: Pick<AppState, 'ownFields'>): string {
   if (a.what.t === 'table') return paperWhat(a.what.def, s) + '.';
+  if (a.what.t === 'offices') return paperWhat(a.what.def, s) + ', από πολλά γραφεία.';
   if (a.what.t === 'answer') return 'Ο πίνακας μιας ερώτησης των Αναλύσεων.';
   const n = a.what.def.cols.length + 1;
   return 'Πίνακας ατόμων με ' + n + ' στήλες.';
 }
+/** « · όλα τα γραφεία» after the name of a table that counts offices below; '' for a table of the own office. */
+export const anaWhose = (a: AnaTable): string =>
+  a.what.t !== 'offices' ? '' : a.what.scope === 'ALL' ? ' · όλα τα γραφεία' : ' · ένα γραφείο και τα κάτω του';
 /** The name in the line «Πίνακες της σελίδας»: «Από ανάλυση: Πίνακας ατόμων» (34 letters at most). */
-export const anaName = (a: AnaTable): string => ('Από ανάλυση: ' + (a.name || 'Πίνακας')).slice(0, 34);
+export const anaName = (a: AnaTable): string =>
+  ('Από ανάλυση: ' + (a.name || 'Πίνακας')).slice(0, 34) + anaWhose(a);
 
 /** The table of the form that has `id` (the first table when `id` is empty). */
 export const anaOf = (r: Report, id: string): AnaTable | undefined =>

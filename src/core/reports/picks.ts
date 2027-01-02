@@ -60,8 +60,10 @@ function statusText(pk: RepPick, s: TextState): string {
   );
 }
 // a table of records says which records it takes; a «Κενός πίνακας» says its rows
-const recText = ({ of, n, who }: NonNullable<Report['rec']>): string =>
-  takenSay(of, n) + (who?.length ? ' που περνούν τους όρους' : '');
+const recText = ({ of, n, who, offices }: NonNullable<Report['rec']>): string =>
+  takenSay(of, n) + (who?.length ? ' που περνούν τους όρους' : '') + (offices ? fromOffices(offices.ids) : '');
+const fromOffices = (ids?: string[]): string =>
+  ids ? ', από ' + ids.length + (ids.length === 1 ? ' γραφείο' : ' γραφεία') : ', από όλα τα γραφεία';
 function blankText(r: Parameters<typeof pickText>[0]): string {
   if (r.rec) return recText(r.rec);
   const n = blankN(r.pick.n, r.src);

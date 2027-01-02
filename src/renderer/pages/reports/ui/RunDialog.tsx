@@ -11,6 +11,7 @@ import { headPickOf, headPickShown } from '../../../../shared/docHead';
 import { outPlan, pickText, repDate, type Report } from '../../../../shared/reports';
 import { hasVals, noPeople } from '../../../../shared/values';
 import { HeadPick } from '../../../entities/doc-head';
+import { hasOffices } from '../../../../core/reports/recResolve';
 import { useStore } from '../../../shared/model';
 import { Button, DateField, Dialog, Icon, Segmented, useToast } from '../../../shared/ui';
 import { repsOf } from '../model/text';
@@ -88,7 +89,7 @@ export function RunDialog({ r, print, hid: hid0, init, onClose, onDone }: RunDia
     const ids = p.rows.map((x) => x.id);
     if (await runReport(state, rr, ids, d, pr, false, false, hid)) onDone();
   };
-  const nobody = !p.rows.length && !hasVals(r);
+  const nobody = !p.rows.length && !hasVals(r) && !hasOffices(r);
   const day = other || (d !== today && d !== tomorrow) ? 'x' : d === today ? 't' : 'm';
   const questions: [title: string, body: ReactNode][] = [
     [
@@ -132,7 +133,7 @@ export function RunDialog({ r, print, hid: hid0, init, onClose, onDone }: RunDia
             ? ([
                 whichStep(r.rec.of) + ';',
                 <p key="who" className="note">
-                  {goingSay(r.rec.of, p.rows.length) + '.'}
+                  {hasOffices(r) ? 'Οι γραμμές βγαίνουν από τα γραφεία.' : goingSay(r.rec.of, p.rows.length) + '.'}
                 </p>,
               ] as [string, ReactNode])
             : r.ana

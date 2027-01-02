@@ -16,14 +16,19 @@ import { resolvePeriod } from '../tableview/period';
 import { readDef } from '../tableview/readDef';
 import type { TableDef } from '../tableview/types';
 import { isPer, PER_IDS, PER_WORDS, perOf, rangeFor, type AnaPer } from './anaPer';
-import { ANA_NAME_MAX, type AnaTable, type AnaWhat } from './anaShape';
+import { ANA_NAME_MAX, type AnaScope, type AnaTable, type AnaWhat } from './anaShape';
 import type { PeopleDef } from './peopleTypes';
 import { readPeopleDef } from './peopleRead';
 import { checkQuery } from './query';
 import { readQuery } from './readQuery';
 import type { DayRange, Query } from './types';
 
-export { ANA_NAME_MAX, type AnaTable, type AnaWhat } from './anaShape';
+export { ANA_NAME_MAX, type AnaScope, type AnaTable, type AnaWhat } from './anaShape';
+
+/** The definition of a table of «Αναλύσεις» (own or of many offices), else null. */
+export const pageDef = (w: AnaWhat): TableDef | null => (w.t === 'table' || w.t === 'offices' ? w.def : null);
+const withDef = (w: AnaWhat, def: TableDef): AnaWhat => (w.t === 'table' || w.t === 'offices' ? { ...w, def } : w);
+const isScope = (x: unknown): x is AnaScope => x === 'ALL' || (typeof x === 'string' && /^sub:[\w-]{1,64}$/.test(x));
 
 const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
 
@@ -45,7 +50,13 @@ export const anaOfAnswer = (q: Query, name: string, today: ISODate): AnaTable =>
  * A table of the page «Αναλύσεις». Its period stays in the definition (`paperSpec`); `per` is the nearest relative one and
  * is not used (an older version needs the field to read the rest of the form).
  */
-export function anaOfTable(def: TableDef, name: string, s: Pick<AppState, 'settings'>, today: ISODate): AnaTable {
+export function anaOfTable(
+  def: TableDef,
+  name: string,
+  s: Pick<AppState, 'settings'>,
+  today: ISODate,
+  scope?: AnaScope,
+): AnaTable {
   const { day: _day, ...rest } = def;
   const period = paperSpec(def.period, today);
   const now = resolvePeriod(s, period, { today, now: 0 });
@@ -53,31 +64,37 @@ export function anaOfTable(def: TableDef, name: string, s: Pick<AppState, 'setti
     v: 1,
     name: name.trim().slice(0, ANA_NAME_MAX),
     per: now.ok ? perOf({ from: now.from, to: now.to }, today) : 'month',
-    what: { t: 'table', def: { ...rest, period } },
+    what: scope ? { t: 'offices', def: { ...rest, period }, scope } : { t: 'table', def: { ...rest, period } },
   };
 }
 
 /** The options of «Για ποιες μέρες στο χαρτί»; `base` = the table as the choice opened (its fixed range stays offered). */
 export function anaChoices(a: AnaTable, s?: Pick<AppState, 'settings'>, base = a): { value: string; label: string }[] {
-  if (a.what.t !== 'table') return PER_IDS.map((value) => ({ value, label: PER_WORDS[value] }));
+  const def = pageDef(a.what);
+  if (!def) return PER_IDS.map((value) => ({ value, label: PER_WORDS[value] }));
   // a comparison of periods has its own days: there is nothing to choose
-  if (a.what.def.cmp?.by === 'period') return [];
-  const was = base.what.t === 'table' ? base.what.def.period : a.what.def.period;
+  if (def.cmp?.by === 'period') return [];
+  const was = pageDef(base.what)?.period ?? def.period;
   return paperChoices(was, !!s?.settings.essos?.from);
 }
 /** The option that is on now. */
-export const anaChoice = (a: AnaTable): string => (a.what.t === 'table' ? periodKey(a.what.def.period) : a.per);
+export const anaChoice = (a: AnaTable): string => {
+  const def = pageDef(a.what);
+  return def ? periodKey(def.period) : a.per;
+};
 /** The table with the option `value`; the same table for a value it does not have. */
 export function withChoice(a: AnaTable, value: string, base = a): AnaTable {
-  if (a.what.t !== 'table') return isPer(value) ? withPer(a, value) : a;
-  const period = periodOfKey(value, base.what.t === 'table' ? base.what.def.period : a.what.def.period);
-  return period ? { ...a, what: { t: 'table', def: { ...a.what.def, period } } } : a;
+  const def = pageDef(a.what);
+  if (!def) return isPer(value) ? withPer(a, value) : a;
+  const period = periodOfKey(value, pageDef(base.what)?.period ?? def.period);
+  return period ? { ...a, what: withDef(a.what, { ...def, period }) } : a;
 }
 /** The days of the table on a paper of `today`, or null when there are none (no series yet). */
 export function anaSpan(a: AnaTable, s: Pick<AppState, 'settings'>, today: ISODate): DayRange | null {
-  if (a.what.t !== 'table') return rangeFor(a.per, today);
-  if (a.what.def.cmp?.by === 'period') return null;
-  const p = resolvePeriod(s, a.what.def.period, { today, now: 0, paper: today });
+  const def = pageDef(a.what);
+  if (!def) return rangeFor(a.per, today);
+  if (def.cmp?.by === 'period') return null;
+  const p = resolvePeriod(s, def.period, { today, now: 0, paper: today });
   return p.ok ? { from: p.from, to: p.to } : null;
 }
 /** The same table with another period. */
@@ -85,7 +102,7 @@ export const withPer = (a: AnaTable, per: AnaPer): AnaTable => ({ ...a, per });
 /** The definition or the question of the table with its days = the period on paper day `day`. */
 export function anaOn(a: AnaTable, day: ISODate): AnaWhat {
   // a table of the page counts its own period from the paper day (core/tableview/paper.ts)
-  if (a.what.t === 'table') return a.what;
+  if (a.what.t === 'table' || a.what.t === 'offices') return a.what;
   const range = rangeFor(a.per, day);
   return a.what.t === 'people'
     ? { t: 'people', def: { ...a.what.def, range } }
@@ -103,6 +120,11 @@ export function readAna(x: unknown): AnaTable | null {
   if (x.what.t === 'table') {
     const read = readDef(x.what.def);
     return read.ok ? { v: 1, name, per: x.per, what: { t: 'table', def: read.def } } : null;
+  }
+  if (x.what.t === 'offices') {
+    const read = readDef(x.what.def);
+    const { scope } = x.what;
+    return read.ok && isScope(scope) ? { v: 1, name, per: x.per, what: { t: 'offices', def: read.def, scope } } : null;
   }
   if (x.what.t === 'answer') {
     const q = readQuery(x.what.q);

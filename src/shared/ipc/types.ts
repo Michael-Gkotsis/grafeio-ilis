@@ -22,6 +22,7 @@ import type { DutyTotalsApi } from './dutyTotals';
 import type { ArmoryPrintApi } from './armoryPrint';
 import type { RoomPrintApi } from './roomPrint';
 import type { CampApi } from './camp';
+import type { RepOfficesApi } from './repOffices';
 import type { HdDoc } from '../hd';
 import type { Block } from '../layout';
 import type { FormPv, FormPvReq, LayoutPv, LayoutReq } from './layout';
@@ -81,7 +82,7 @@ export interface RepHistEntry {
   exists: boolean;
 }
 export type RepRunResult =
-  | { ok: true; file: string; warnings: string[]; sheets?: string[] }
+  | { ok: true; file: string; warnings: string[]; sheets?: string[]; n?: number } // n: rows of a table of many offices
   | { ok: false; error: string; locked?: boolean; confirm?: string[]; exists?: string };
 export type UsbResult = { ok: true; file: string; day: string; warning?: string; dir?: string; kept?: number } | { ok: false; error: string } | null;
 // Auto-update (main/update.ts): main keeps the state and sends the whole UpdInfo on every change
@@ -260,7 +261,7 @@ export interface TplFile {
 }
 // Draft of a form for the preview: from a template file, or from the options of «Φτιάξ' το εδώ» (no file yet)
 export type RepSource = { file: string } | { build: BuildOpts };
-export interface Api extends ImagesApi, TplApi, MapApi, BackupsApi, OrgApi, RoomPrintApi, ArmoryPrintApi, CampApi, DutyTotalsApi<ExportResult> {
+export interface Api extends ImagesApi, TplApi, MapApi, BackupsApi, OrgApi, RoomPrintApi, ArmoryPrintApi, CampApi, DutyTotalsApi<ExportResult>, RepOfficesApi {
   boot(): Promise<Boot>;
   run(cmd: Command): Promise<CmdResult>;
   undo(id?: number): Promise<CmdResult>; // id: undoes only if that is still the last action
@@ -361,11 +362,7 @@ export interface Api extends ImagesApi, TplApi, MapApi, BackupsApi, OrgApi, Room
   // Forms (file: file name inside the folder «Πρότυπα εντύπων»)
   repUpload(kind: RepKind): Promise<{ ok: true; tpl: RepTpl; insp: TplInspect } | Fail | null>;
   repInspect(file: string, kind: RepKind, sheet?: string, head?: number, of?: import('../../core/reports/recTypes').RecOf): Promise<TplInspect | Fail>;
-  repBuild(
-    o: BuildOpts,
-    kind: RepKind,
-    file?: string,
-  ): Promise<({ ok: true; file: string; mtime: number } & BuiltOut) | Fail>;
+  repBuild(o: BuildOpts, kind: RepKind, file?: string): Promise<({ ok: true; file: string; mtime: number } & BuiltOut) | Fail>;
   repPreview(
     src: RepSource,
     r: Report,

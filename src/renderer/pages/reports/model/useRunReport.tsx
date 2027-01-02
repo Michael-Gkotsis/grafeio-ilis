@@ -8,6 +8,7 @@ import { useCallback, useRef } from 'react';
 import { dayWord, dm } from '../../../../shared/dates';
 import type { AppState } from '../../../../shared/domain';
 import { rowsSay, type Report } from '../../../../shared/reports';
+import { hasOffices } from '../../../../core/reports/recResolve';
 import { hasVals, noPeople } from '../../../../shared/values';
 import { usePrintFile } from '../../../shared/model';
 import { useToast, warnN, type Toast } from '../../../shared/ui';
@@ -43,7 +44,7 @@ export type RunReport = (
 const stopText = (s: AppState, r: Report, ids: Ids, d: string): string => {
   if (!tplsOf(s).some((t) => t.id === r.tpl))
     return 'Το πρότυπό του δεν υπάρχει πια. Άνοιξέ το με «Άλλαξε» και διάλεξε άλλο.';
-  if (ids.length || hasVals(r)) return '';
+  if (ids.length || hasVals(r) || hasOffices(r)) return '';
   const none = r.rec ? goingSay(r.rec.of, 0) : 'Κανείς δεν περνά τους όρους του';
   return `${none} για ${dayWord(d)} ${dm(d)}.`;
 };
@@ -59,7 +60,7 @@ function doneToast(
   dup?: 'replace' | 'new',
 ) {
   const file = res.file;
-  const n = noPeople(r) ? 'πίνακες με αριθμούς' : rowsSay(r, ids.length);
+  const n = noPeople(r) ? 'πίνακες με αριθμούς' : rowsSay(r, res.n ?? ids.length);
   const wn = res.warnings.length
     ? { tone: 'warn' as const, title: 'Βγήκε, με ' + warnN(res.warnings.length), items: res.warnings }
     : {};

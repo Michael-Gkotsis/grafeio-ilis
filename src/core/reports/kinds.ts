@@ -119,6 +119,8 @@ export const dailyOk = (r: Pick<Report, 'pick' | 'day'>) => r.pick.mode !== 'ran
  */
 export const rowsSay = (r: Pick<Report, 'kind'> & Pick<Partial<Report>, 'ana' | 'rec'>, n: number): string => {
   if (r.ana) return 'πίνακας από ανάλυση';
+  // the window has no copies of the offices: it says no number it did not get from the paper
+  if (r.rec?.offices && !n) return 'γραμμές από τα γραφεία';
   return r.rec ? countWords(r.rec.of, n) : n + ' ' + rowNoun(r.kind);
 };
 /** What each kind counts: «20 άτομα», «12 θέσεις». */

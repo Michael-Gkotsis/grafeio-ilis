@@ -7,6 +7,7 @@
 // Owner layer: renderer/pages/reports. Why: the list of the Έντυπα redesign (plan `designs/entypa-ux-2026-12-05`,
 //   section 5): one main button on the head, the row of the day as a tab, the rare actions in «Περισσότερα ▾».
 // Covering test: test/screens-main.test.ts, test/reports-list.test.ts, test/rep-page.test.ts, test/status-fix.test.ts.
+import { lazy, Suspense } from 'react';
 import { useShownUnit } from '../../../shared/model';
 import { TODAY } from '../../../../shared/docHead';
 import type { Layout } from '../../../../shared/layout';
@@ -28,6 +29,10 @@ import { ReportPage } from './ReportPage';
 import { layHead } from './RepHeadRow';
 import { RunDialog } from './RunDialog';
 import { formRows } from '../../../../core/reports/recResolve';
+
+const AnaToFormDialog = lazy(() =>
+  import('../../../features/ana-to-form').then((x) => ({ default: x.AnaToFormDialog })),
+);
 
 // the title of the screen and its one main button: «+ Νέο έντυπο», or «Φέρε ένα Excel που έχω…» on the tab of the files
 function header({ openForm, tab }: ReportsList, unitOf: string) {
@@ -163,6 +168,12 @@ export function ReportsScreen() {
       {delDialog(m)}
       {staleDialog(m)}
       {runDialogs(m)}
+      {nav.params.anaToForm && (
+        <Suspense fallback={null}>
+          {/* a table of «Αναλύσεις» sent here while another office was shown: this page runs on the own store */}
+          <AnaToFormDialog {...nav.params.anaToForm} onClose={() => nav.set({ anaToForm: undefined })} />
+        </Suspense>
+      )}
     </div>
   );
 }

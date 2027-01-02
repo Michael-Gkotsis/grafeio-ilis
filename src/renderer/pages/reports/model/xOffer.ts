@@ -12,8 +12,8 @@ import { paperChoices, periodKey } from '../../../../core/tableview/paperPeriod'
 import { comboOf } from '../../../../core/reports/combo';
 import type { RecOf } from '../../../../core/reports/recTypes';
 import { xDefs, type XDef } from '../../../../core/reports/xCols';
-import { xAdds } from '../../../../core/reports/xCovered';
-import { X_KEY, isXKey, xId } from '../../../../core/reports/xKey';
+import { X_TWINS, xAdds } from '../../../../core/reports/xCovered';
+import { X_KEY, isXKey, xId, xSides } from '../../../../core/reports/xKey';
 import type { TplInspect } from '../../../../shared/api';
 import { colFn, colShown } from '../../../shared/lib/colFn';
 import { fnShown } from '../../../shared/lib/functions';
@@ -25,20 +25,34 @@ export interface XOffer {
   all: XDef[];
   offered: XDef[];
 }
-const NONE: XOffer = { all: [], offered: [] };
 const LABEL = X_KEY + 'label';
 
 // the weapon pages say «Κινήσεις όπλων»; the singular of the catalogue reads as the «Κινήσεις» of the men
 const FORM_NAMES: Readonly<Record<string, string>> = { [X_KEY + 'pd.wmoves']: 'Κινήσεις όπλων' };
 
-/** `of` = what a table of records holds; without it a list of soldiers or cadre adds to its old fields. */
-export function xOffer(state: AppState, kind: RepKind, of?: RecOf): XOffer {
-  const side = of ?? (kind === 'people' ? 'soldier' : kind === 'cadre' ? 'cadre' : undefined);
-  if (!side) return NONE;
+/** `of` = what a table of records holds; without it a list of people adds to its old fields. */
+export function xOffer(state: AppState, kind: RepKind, of?: RecOf, offices?: boolean): XOffer {
+  if (of) return sideOffer(state, of, offices);
+  const [first, cadre] = xSides(kind).map((side) => {
+    const { all, offered } = sideOffer(state, side);
+    return { all, offered: offered.filter((d) => xAdds(side, xId(d.k), kind)) };
+  });
+  if (!cadre) return first;
+  // a list with both: a fact both have is one column, and the other columns of the cadre say whose they are
+  const twins = new Set(first.offered.map((d) => X_KEY + X_TWINS[xId(d.k)]));
+  const keep = new Set(cadre.offered.filter((d) => !twins.has(d.k)).map((d) => d.k));
+  const theirs = cadre.all
+    .filter((d) => d.k !== LABEL)
+    .map((d) => ({ ...d, section: 'Στελέχη · ' + d.section.replace(/ στελεχών$/, '') }));
+  return { all: [...first.all, ...theirs], offered: [...first.offered, ...theirs.filter((d) => keep.has(d.k))] };
+}
+
+// the columns of one thing: `offered` = those of the open functions
+function sideOffer(state: AppState, side: RecOf, offices?: boolean): XOffer {
   const st = state.settings;
   // why: with the soldiers' «Υπηρεσίες» closed, the section of the cadre duties must say whose they are
   const ofCadre = !fnShown(st, 'guard');
-  const all = xDefs(state, side).map((d) => ({
+  const all = xDefs(state, side, offices).map((d) => ({
     ...d,
     label: FORM_NAMES[d.k] ?? d.label,
     section: ofCadre && d.section === 'Υπηρεσίες' && cadreColumn(d) ? 'Υπηρεσίες στελεχών' : d.section,
@@ -46,14 +60,15 @@ export function xOffer(state: AppState, kind: RepKind, of?: RecOf): XOffer {
   }));
   // a name that speaks about a closed function is not offered, also when the column itself belongs to an open one;
   // in a column of the cadre the word «υπηρεσία» is of their own duties, which `colShown` has already judged
-  const open = all.filter(
+  const offered = all.filter(
     (d) =>
       d.k === LABEL ||
-      (colShown(st, { id: xId(d.k), section: d.section }) &&
+      (d.k === X_KEY + 'office' && !!offices) ||
+      (!(offices && d.local) &&
+        colShown(st, { id: xId(d.k), section: d.section }) &&
         !namesClosed(st, d.section + ' ' + d.label, cadreColumn(d) ? 'guard' : undefined)),
   );
-  const list = !of && (side === 'soldier' || side === 'cadre') ? side : null;
-  return { all, offered: list ? open.filter((d) => xAdds(list, xId(d.k))) : open };
+  return { all, offered };
 }
 
 // a column whose own function is one of the cadre («Υπηρεσίες στελεχών», their leaves…)

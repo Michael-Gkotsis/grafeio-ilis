@@ -91,6 +91,8 @@ export interface ColsEditorProps {
   essos?: Settings['essos'];
   /** What a table of records holds: its columns are those of the thing (`x`), and no others. */
   of?: RecOf;
+  /** The rows of the table come from many offices: «Γραφείο» is offered, a column of one office is not. */
+  offices?: boolean;
 }
 type Hide = Pick<Settings, 'hide'>;
 
@@ -284,7 +286,7 @@ function colItem(p: ColsEditorProps, a: ColActs, c: BuildCol, i: number) {
 export const colsProps = (state: AppState, props: ColsEditorProps): ColsEditorProps => ({
   ...props,
   own: props.of ? [] : ownDefs(state, props.kind),
-  x: xOffer(state, props.kind, props.of),
+  x: xOffer(state, props.kind, props.of, props.offices),
   essos: state.settings.essos,
   st: state.settings,
 });

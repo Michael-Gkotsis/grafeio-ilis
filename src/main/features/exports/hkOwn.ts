@@ -22,6 +22,7 @@ import { tplBuf } from '../../app/paths';
 import { fillHkai } from '../../exports';
 import { off } from '../../offload';
 import { fillReport } from '../../reports';
+import { withOffices } from '../reports/officeAnswers';
 import { Workbook, mergeSheets } from '../../xlsx';
 import { xlsxBuffer } from '../../tplAdapt';
 import type { LayoutSheet } from '../../../shared/layout';
@@ -81,7 +82,7 @@ export async function produceHkOwn(
   const head = headFor(s.settings, 'hkai', headId)?.id ?? TODAY;
   const r = { ...form, sigs: useSigs };
   const ids = rowsOf(s, r, date).map((x) => x.id);
-  const o = { headId: head };
+  const o = await withOffices(s, r, date, { headId: head });
   const front = await off('fillReport', [tpl, r, ids, date, o], () => fillReport(tpl, s, r, ids, date, o), s);
   const name = fileNameOf(s.settings, 'hkai', date);
   const sheet = front.sheets[0];
