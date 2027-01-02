@@ -10,6 +10,7 @@ import { fillDay } from '../../../shared/rules';
 import { mockRooms } from './roomPlansMock';
 import { mockWeaponPlans } from './weaponPlansMock';
 import { mockMerged, mockMirror, mockOrgRows, mockPool, orgMock } from './orgMock';
+import { repOfficesMock } from './repOfficesMock';
 import { mockTableRun, mockTableWho, mockViewCmd } from './tableviewMock';
 import { guardApi } from '../../../shared/ipc/guard';
 import type { Api, CmdResult, DirTarget, FormPv, FormPvReq, SourceBook, UpdInfo } from '../../../shared/api';
@@ -32,7 +33,6 @@ const updM: UpdInfo = { version: '0.1.232', canApply: true, auto: true, lastChec
 const updCbs = new Set<(i: UpdInfo) => void>();
 const updMock = (): UpdInfo => ({ ...updM });
 const updEmit = () => updCbs.forEach(f => f(updMock()));
-
 function seed(): AppState {
   const s = emptyState();
   s.people = Array.from({ length: 120 }, (_, i): Person => ({
@@ -380,7 +380,7 @@ export function mockApi(): Api {
         return { key: x.key, sheet: x.label, blocks, html: html + '</table></div>', pages: 1 };
       }) };
     },
-    ...paperMock, formPreview: async q => fakeFormPv(q), repRun: async (r, _f, ids) => ({ ok: true, file: '(δοκιμή) ' + r.name + ' (' + ids.length + ').xlsx', warnings: [] }),
+    ...paperMock, ...repOfficesMock, formPreview: async q => fakeFormPv(q), repRun: async (r, _f, ids) => ({ ok: true, file: '(δοκιμή) ' + r.name + ' (' + ids.length + ').xlsx', warnings: [] }),
     repTimes: async () => ({}),
     repHist: async () => [],
     repPickFile: async () => null,

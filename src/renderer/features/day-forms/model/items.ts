@@ -15,7 +15,7 @@ import { hasVals } from '../../../../shared/values';
 import { hkOwnInUse } from '../../../../core/hkai/hkOwnForm';
 import { formShown } from '../../../shared/lib/formShown';
 import { isShown } from '../../../shared/lib/shown';
-import { formRows } from '../../../../core/reports/recResolve';
+import { formRows, hasOffices } from '../../../../core/reports/recResolve';
 import { goingSay } from '../../../../core/tableview/things/words';
 
 /** One line of the dialog. `rep` is set for the user's own forms. */
@@ -47,7 +47,7 @@ const PAPER_SCREEN: Partial<Record<Item['kind'], string>> = { froura: 'guard', h
 export function repCheck(state: AppState, r: Report, d: ISODate): Check[] {
   if (!(state.settings.reportTpls || []).some((t) => t.id === r.tpl))
     return [{ level: 'err', text: 'Το πρότυπό του δεν υπάρχει πια. Άνοιξέ το στα Έντυπα με «Άλλαξε».' } as Check];
-  if (formRows(state, r, d).length || hasVals(r)) return [];
+  if (formRows(state, r, d).length || hasVals(r) || hasOffices(r)) return [];
   const none = r.rec ? goingSay(r.rec.of, 0) : 'Κανείς δεν περνά τους όρους του (0 ' + rowNoun(r.kind) + ')';
   return [{ level: 'warn', text: none + '.' } as Check];
 }

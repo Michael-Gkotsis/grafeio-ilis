@@ -22,11 +22,12 @@ import {
   type BuildOpts,
   type RepKind,
   type RepTpl,
+  type Report,
 } from '../../../../shared/reports';
 import { newValueTable, valsUsed, type ValueTable } from '../../../../shared/values';
 import { fitRow } from './repShown';
 import { usePending } from '../../../shared/lib/pending';
-import { useStore } from '../../../shared/model';
+import { useManyOffices, useStore } from '../../../shared/model';
 import { useEscape, useToast } from '../../../shared/ui';
 import { STEP, stepNames, type FlowFacts } from './flow';
 import { dropValueTable, formName, missingText, onlyValues, saveForm } from './pageSave';
@@ -38,6 +39,8 @@ import { tableWord } from './anaWords';
 import { repsOf, tplsOf, uid } from './text';
 import { useOpenPick, type OpenPickIn } from './openPick';
 import { recOf, useRecNames, useThingCounts } from './recPage';
+import { rowNames } from './recOffices';
+import { officeRowsOf, useOfficeRows, type OfficeAnswer } from './useOfficeRows';
 import { useKindCounts } from './stepPick';
 import { useColsView } from './useColsView';
 import { usePick } from './usePick';
@@ -97,7 +100,7 @@ function useBandItems({ build, r }: PageCtx) {
 }
 
 // Who is in the form on the day `d`, what each table takes, and the picture of the form.
-function usePageData(c: PageCtx, d: string) {
+function usePageData(c: PageCtx, d: string, offices: (OfficeAnswer | undefined)[]) {
   const { state, r, mode, build, tpl, step, view, picking, sample, page, pvG } = c;
   const p = usePick(r, d);
   const ids = useMemo(() => p.rows.map((x) => x.id), [p.rows]);
@@ -105,14 +108,19 @@ function usePageData(c: PageCtx, d: string) {
   // «ματιά» of step 4
   const tinfo = useMemo(() => {
     const mr = formMoreRows(state, r, d);
+    // why: the rows of a table of many offices come from main
+    const cnt = (rec: Report['rec'], i: number, own: number) => {
+      const rows = officeRowsOf(rec, offices[i]);
+      return rows === undefined ? own : rows?.length;
+    };
     return [
-      { txt: pickText(r, state), cnt: p.rows.length },
+      { txt: pickText(r, state), cnt: cnt(r.rec, 0, p.rows.length) },
       ...(r.more || []).map((t, i) => ({
         txt: pickText({ kind: t.kind, pick: subPick(t.pick), src: t.src, ana: t.ana, hk: t.hk, rec: t.rec }, state),
-        cnt: mr[i].length,
+        cnt: cnt(t.rec, i + 1, mr[i].length),
       })),
     ];
-  }, [state, r.kind, r.pick, r.src, r.ana, r.hk, r.rec, r.more, d, p.rows.length]);
+  }, [state, r.kind, r.pick, r.src, r.ana, r.hk, r.rec, r.more, d, p.rows.length, offices]);
   const raw = step === STEP.cols && mode === 'upload' && (view === 'tpl' || !!picking);
   const src: RepSource | null =
     mode === 'build' && build ? { build } : mode === 'upload' && tpl ? { file: tpl.file } : null;
@@ -190,6 +198,13 @@ const usePickSteps = (a: OpenPickIn & { today: string }, view: string, saved: bo
   asks: useMapAsks(saved),
 });
 
+// the open table of many offices: its answer, and the rows of the paper as the list of the pane names them
+function officePart(r: Report, cti: number, offices: (OfficeAnswer | undefined)[], own: string[] | null, many: boolean) {
+  const officeAnswer = offices[cti];
+  const rows = officeRowsOf((cti ? r.more?.[cti - 1] : r)?.rec, officeAnswer);
+  return { many, officeAnswer, recNames: rows === undefined ? own : rows && rowNames(rows) };
+}
+
 /** The model of the form page: state, actions, who is in, the picture, and the question before changes are lost. */
 export function useReportPage(props: PageProps) {
   const { state, today, run } = useStore();
@@ -212,7 +227,9 @@ export function useReportPage(props: PageProps) {
   const dirty = isFormDirty(S.base, snap, S.busy);
   const d = repDate(r, today);
   useStart(c);
-  const data = usePageData(c, d);
+  const many = useManyOffices();
+  const offices = useOfficeRows(r, d, many);
+  const data = usePageData(c, d, offices);
   const acts = pageActions(c, data.ids, d);
   // unsaved changes: the question when the screen changes (shared/lib/pending.ts); «Πέτα» closes the page
   usePending(dirty, {
@@ -265,5 +282,6 @@ export function useReportPage(props: PageProps) {
     why6,
     cti,
     ...picks,
+    ...officePart(r, cti, offices, picks.recNames, many),
   };
 }

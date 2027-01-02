@@ -82,3 +82,15 @@ describe('the switch of a table of a file', () => {
     expect([back.kind, back.rec, back.pick.mode]).toEqual(['people', undefined, 'all']);
   });
 });
+
+describe('the heading of a column of «Αναλύσεις» in every list with people', () => {
+  const s = thingsWorld();
+  it.each(['people', 'status', 'duty', 'weapon', 'wmove'] as const)('%s reads «ΚΡΕΒΑΤΙ» and «ΦΟΡΙΑΜΟΣ»', (kind) => {
+    const read = headReader(kind, [], s);
+    expect([read.key('ΚΡΕΒΑΤΙ'), read.key('Φοριαμός')]).toEqual(['x:f.bed', 'x:f.locker']);
+  });
+  it('a list with both keeps to the columns of the soldiers, and «Κενός πίνακας» keeps its own headings', () => {
+    expect(headReader('duty', [], s).key('ΜΕΝΕΙ ΣΤΗ ΜΟΝΑΔΑ')).toBeNull();
+    expect(headReader('blank', [], s).key('ΚΡΕΒΑΤΙ')).toBe(headReader('blank').key('ΚΡΕΒΑΤΙ'));
+  });
+});

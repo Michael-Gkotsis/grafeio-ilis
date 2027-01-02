@@ -33,7 +33,11 @@ export interface StepKindProps {
   counts: () => Record<CountKind, number>;
   /** What the open table holds, when it is a table of records. */
   of?: RecOf;
-  setThing?: (of: ThingKey) => void;
+  setThing?: (of: RecOf, many?: boolean) => void;
+  /** The office has offices below: «Άτομα» also offers the people of many offices. */
+  many?: boolean;
+  /** The open table takes its rows from offices. */
+  offices?: boolean;
   /** The rows of each thing on the day of the paper (model/recPage.ts `useThingCounts`). */
   thingCounts?: () => Partial<Record<ThingKey, number>>;
 }
@@ -87,12 +91,31 @@ const thingTile = (p: StepKindProps, of: ThingKey, n: number | undefined) => (
     type="button"
     className="repkind__thing"
     aria-pressed={p.of === of}
-    onClick={() => p.setThing?.(of)}
+    onClick={() => p.setThing?.(of, p.offices)}
   >
     <b>{thingLabel(of)}</b>
     <em>{n ?? 0}</em>
   </button>
 );
+
+const MANY: readonly [RecOf, string][] = [
+  ['soldier', 'Στρατιώτες από πολλά γραφεία'],
+  ['cadre', 'Στελέχη από πολλά γραφεία'],
+];
+
+// the two lists of people an office with offices below also has
+const manyTiles = (p: StepKindProps) =>
+  MANY.map(([of, label]) => (
+    <button
+      key={'many-' + of}
+      type="button"
+      className="repkind__thing"
+      aria-pressed={p.of === of && !!p.offices}
+      onClick={() => p.setThing?.(of, true)}
+    >
+      <b>{label}</b>
+    </button>
+  ));
 
 /** The choices of «Ποιους αφορά» by group; a file of the user has no «Κενός πίνακας». */
 export function StepKind(props: StepKindProps) {
@@ -103,7 +126,8 @@ export function StepKind(props: StepKindProps) {
   const kinds = offeredKinds(st, of ? undefined : kind)
     .map((k) => k.id)
     .filter((id) => app || id !== 'blank');
-  const current = of === 'soldier' ? undefined : of;
+  // why: «Στελέχη από πολλά γραφεία» is its own choice, not the thing «Στελέχη»
+  const current = of === 'soldier' || (of === 'cadre' && props.offices) ? undefined : of;
   const things = offeredThings(state, current);
   const n = props.thingCounts?.() || {};
   const tile = (x: Offer) => (x.of ? thingTile(props, x.of, n[x.of]) : kindTile(props, st, x.kind));
@@ -112,7 +136,10 @@ export function StepKind(props: StepKindProps) {
       {offerGroups(kinds, things, current).map((g) => (
         <section key={g.title} aria-label={g.title}>
           <h3 className="repkind__gh">{g.title}</h3>
-          <div className="repkind__tiles">{g.items.map(tile)}</div>
+          <div className="repkind__tiles">
+            {g.items.map(tile)}
+            {props.many && g.title === 'Άτομα' && manyTiles(props)}
+          </div>
         </section>
       ))}
       <p className="note">

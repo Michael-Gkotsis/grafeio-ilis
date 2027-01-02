@@ -1,6 +1,6 @@
 // The sentences about the records of a table, in the gender of the record.
 //
-// Purpose: `whichWords` («Ποια οχήματα»), `goingSay` («Μπαίνουν 6 οχήματα.»), `countWords`.
+// Purpose: `whichWords` («Ποια οχήματα»), `goingSay` («Μπαίνουν 6 οχήματα.»), `countWords`, `theMany`.
 // Does NOT: name the things (catalogue.ts `THINGS` has the words and the gender of each).
 // Owner layer: core/tableview/things (pure).
 // Why: Έντυπα write these on several screens; the gender is said once.
@@ -47,3 +47,8 @@ export function takenSay(of: RecordOf, first?: number): string {
 
 /** «Ποια μπαίνουν», the short name of the step. */
 export const whichStep = (of: RecordOf): string => WHICH[words(of).g] + ' μπαίνουν';
+
+const THE = { m: 'Οι', f: 'Οι', n: 'Τα' } as const;
+
+/** «Τα οχήματα», «Οι αιτήσεις». */
+export const theMany = (of: RecordOf): string => THE[words(of).g] + ' ' + words(of).many;

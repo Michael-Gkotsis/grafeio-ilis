@@ -8,7 +8,7 @@
 import { anaChoice, anaChoices, type AnaTable } from '../../../../../core/analytics/anaTable';
 import { useStore } from '../../../../shared/model';
 import { Select, type ValueEvent } from '../../../../shared/ui';
-import { anaWhat } from '../../model/anaWords';
+import { anaWhat, anaWhose } from '../../model/anaWords';
 
 /** Props of `AnaPanel`. */
 export interface AnaPanelProps {
@@ -25,7 +25,7 @@ export function AnaPanel({ ana, setPer }: AnaPanelProps) {
   return (
     <div className="stack repana">
       <div className="reprows__txt">
-        <b>{'Από ανάλυση: ' + (ana.name || 'Πίνακας')}</b>
+        <b>{'Από ανάλυση: ' + (ana.name || 'Πίνακας') + anaWhose(ana)}</b>
         <span>{anaWhat(ana, store?.state)}</span>
       </div>
       {choices.length > 0 && (

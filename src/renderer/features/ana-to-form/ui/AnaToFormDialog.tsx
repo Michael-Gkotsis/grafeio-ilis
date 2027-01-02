@@ -38,6 +38,16 @@ function Foot({ busy, save, onClose }: { busy: boolean; save: () => Promise<void
   );
 }
 
+// which offices a table of offices counts
+function ScopeNote({ what }: { what: AnaTable['what'] }) {
+  if (what.t !== 'offices') return null;
+  return (
+    <p className="a2f__note">
+      {what.scope === 'ALL' ? 'Μετράνε όλα τα γραφεία.' : 'Μετράει ένα γραφείο και τα κάτω του.'}
+    </p>
+  );
+}
+
 /** The dialog. */
 export function AnaToFormDialog({ ana, heads, onClose, note }: AnaToFormDialogProps) {
   const m = useToForm(ana, heads, onClose);
@@ -70,6 +80,7 @@ export function AnaToFormDialog({ ana, heads, onClose, note }: AnaToFormDialogPr
         ))}
         {skip && <p className="a2f__note">{skip}</p>}
         {note && <p className="a2f__note">{note}</p>}
+        <ScopeNote what={ana.what} />
         <div className="field">
           <label className="field__label" htmlFor="a2f-name">
             Όνομα του πίνακα

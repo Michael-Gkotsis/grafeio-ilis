@@ -13,12 +13,13 @@
 import type { ISODate } from '../lib/dates';
 import { upper } from '../lib/text';
 import { anaGrid, type AnaGrid } from '../analytics/anaGrid';
-import { readAna, type AnaTable } from '../analytics/anaTable';
-import { paperGrid } from '../tableview/paper';
+import { pageDef, readAna, type AnaTable } from '../analytics/anaTable';
+import { paperAsk, paperGrid } from '../tableview/paper';
 import type { When } from '../tableview/types';
 import type { AppState } from '../model/state';
 import type { RepCol, RepPick, RepTable, Report } from '../model/reportTypes';
 import { tableDay } from './builder';
+import { DESK_LINE, type OfficeSource } from './officeTypes';
 
 /** The most rows of a table from an analysis. */
 export const ANA_MAX = 2000;
@@ -66,24 +67,45 @@ function warnOf(name: string, g: AnaGrid, cols: RepCol[], moved: boolean): strin
 }
 
 /** A comparison: its columns are the named things, so each paper writes their names («Νοέμβριος», «Δεκέμβριος»). */
-const compares = (a: AnaTable): boolean => a.what.t === 'table' && !!a.what.def.cmp;
+const compares = (a: AnaTable): boolean => !!pageDef(a.what)?.cmp;
 
 /** Steps of time as columns: the headings are the days of the paper, so each paper writes them. */
-const splits = (a: AnaTable): boolean => a.what.t === 'table' && !!a.what.def.split && !a.what.def.turned;
+const splits = (a: AnaTable): boolean => !!pageDef(a.what)?.split && !pageDef(a.what)!.turned;
 
 // a turned table has one column for each group: another set of groups would put numbers under wrong headings.
 // A table with steps has one column for each step: another number of steps would do the same
 function columnsMoved(a: AnaTable, cols: RepCol[], g: AnaGrid): boolean {
-  if (a.what.t !== 'table' || compares(a) || !g.heads.length) return false;
+  const def = pageDef(a.what);
+  if (!def || compares(a) || !g.heads.length) return false;
   if (splits(a)) return cols.filter((c) => c.f !== 'aa').length !== g.heads.length;
-  if (!a.what.def.turned) return false;
+  if (!def.turned) return false;
   const want = cols.filter((c) => c.f !== 'aa').map((c) => clean((c.h ?? '').trim()));
   const got = g.heads.map((h) => clean(h.trim()));
   return want.length !== got.length || want.some((h, i) => h !== got[i]);
 }
 
+const NO_ANSWER = 'Τα στοιχεία των γραφείων δεν διαβάστηκαν.';
+
+/**
+ * The cells of one table for the paper day of `when`. A table of many offices takes the answer of `src` and never the own
+ * state; null while the questions are only listed.
+ */
+function gridOf(s: AppState, a: AnaTable, when: When, src?: OfficeSource): AnaGrid | null {
+  if (a.what.t === 'table') return paperGrid(s, a.what.def, when);
+  if (a.what.t !== 'offices') return anaGrid(s, a, when.paper!);
+  const got = src?.table({ scope: a.what.scope, def: paperAsk(s, a.what.def).asked, when });
+  if (src?.recording) return null;
+  return paperGrid(s, a.what.def, when, got ?? { ok: false, error: src?.away ? DESK_LINE : NO_ANSWER });
+}
+
 /** The form with its tables of analyses filled for paper day `d`; the same object when it has none. */
-export function resolveAna(s: AppState, r: Report, d: ISODate, clock: When = { today: d, now: 0 }): AnaResolved {
+export function resolveAna(
+  s: AppState,
+  r: Report,
+  d: ISODate,
+  clock: When = { today: d, now: 0 },
+  src?: OfficeSource,
+): AnaResolved {
   const has = (t: { ana?: unknown; kind: string }): boolean => !!t.ana && t.kind === 'blank';
   if (!has(r) && !(r.more || []).some(has)) return { r, ids: null, warnings: [] };
   const warnings: string[] = [];
@@ -94,7 +116,8 @@ export function resolveAna(s: AppState, r: Report, d: ISODate, clock: When = { t
       return null;
     }
     const day = tableDay(s, t.tday, d);
-    const g = a.what.t === 'table' ? paperGrid(s, a.what.def, { ...clock, paper: day }) : anaGrid(s, a, day);
+    const g = gridOf(s, a, { ...clock, paper: day }, src);
+    if (!g) return null;
     const moved = columnsMoved(a, t.cols, g);
     const p = fillCols(t.cols, moved ? { ...g, rows: [] } : g, t.pick, compares(a) || (!moved && splits(a)));
     warnings.push(...warnOf(a.name, g, t.cols, moved));

@@ -10,6 +10,7 @@
 import { useState } from 'react';
 import { recRow } from '../../../../../core/reports/recShape';
 import type { RecDef } from '../../../../../core/reports/recTypes';
+import type { AppState } from '../../../../../core/model/state';
 import { paperChoices, periodKey, periodOfKey } from '../../../../../core/tableview/paperPeriod';
 import { THINGS } from '../../../../../core/tableview/things/catalogue';
 import { goingSay } from '../../../../../core/tableview/things/words';
@@ -28,8 +29,11 @@ import {
 } from '../../../../features/table-conds';
 import { useStore } from '../../../../shared/model';
 import { Select } from '../../../../shared/ui';
-import { dayWords } from '../../model/flow';
+import { dayWords, NO_OFFICE } from '../../model/flow';
+import { officeSay } from '../../model/recOffices';
+import type { OfficeAnswer } from '../../model/useOfficeRows';
 import { withFirst, withSort, withThen, withWho } from '../../model/recConds';
+import { RecOffices } from './RecOffices';
 
 /** Props of `StepRec`. `n` = the rows of the paper now; `d` = the day of the paper. */
 export interface StepRecProps {
@@ -38,6 +42,35 @@ export interface StepRecProps {
   n: number;
   d: string;
   day: Report['day'];
+  /** What the offices below give this table (model/useOfficeRows.ts). */
+  answer?: OfficeAnswer;
+  setOffices?: (offices: RecDef['offices']) => void;
+}
+
+// what goes in now, in one sentence; with many offices first from how many
+function Say({ rec, n, day, answer }: StepRecProps) {
+  const got = answer?.got;
+  const cut = (rows: number) => !!rec.n && rows === rec.n;
+  let lines = [goingSay(rec.of, n, cut(n))];
+  if (rec.offices?.ids?.length === 0)
+    return (
+      <p className="reprec__say" role="status">
+        {NO_OFFICE}
+      </p>
+    );
+  if (rec.offices && got?.ok)
+    lines = [officeSay(rec.of, rec.offices, got.offices), goingSay(rec.of, got.rows.length, cut(got.rows.length))];
+  else if (rec.offices) lines = ['Οι γραμμές βγαίνουν από τα γραφεία'];
+  return (
+    <p className="reprec__say" role="status">
+      {lines.length > 1 && (
+        <>
+          {lines[0]}.<br />
+        </>
+      )}
+      {lines[lines.length - 1] + ', ' + dayWords(day) + '.'}
+    </p>
+  );
 }
 
 type Sort = NonNullable<TableDef['sort']>;
@@ -186,15 +219,31 @@ function Order({ rec, set, cols }: Props) {
   );
 }
 
+// with many offices a column of one office is not offered; one the table already uses stays, with a note
+function colsFor(state: AppState, rec: RecDef): { cols: ColDef[]; own: string[] } {
+  const row = recRow(rec.of);
+  const all = offered(state, row, false);
+  if (!rec.offices) return { cols: all, own: [] };
+  const many = offered(state, row, true);
+  const used = [...(rec.who ?? []).flat().map((c) => c.f), rec.sort?.col, rec.then?.col];
+  const kept = all.filter((c) => used.includes(c.id) && !many.some((x) => x.id === c.id));
+  return { cols: [...many, ...kept], own: kept.map((c) => c.name) };
+}
+
 /** The step of a table of records. */
-export function StepRec({ rec, set, n, d, day }: StepRecProps) {
+export function StepRec(props: StepRecProps) {
+  const { rec, set, d, answer, setOffices } = props;
   const { state } = useStore();
-  const cols = offered(state, recRow(rec.of), false);
+  const { cols, own } = colsFor(state, rec);
   return (
     <div className="stack">
-      <p className="reprec__say" role="status">
-        {goingSay(rec.of, n, !!rec.n && n === rec.n) + ', ' + dayWords(day) + '.'}
-      </p>
+      <Say {...props} />
+      {setOffices && <RecOffices rec={rec} answer={answer} set={setOffices} />}
+      {own.length > 0 && (
+        <p className="note">
+          {'Μόνο ενός γραφείου: ' + own.join(', ') + '. Βγάλ’ το, αλλιώς ο πίνακας μπορεί να βγει κενός.'}
+        </p>
+      )}
       <div className="field">
         <span className="field__label">Για ποιες μέρες στο χαρτί</span>
         <Select

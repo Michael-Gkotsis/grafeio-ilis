@@ -62,13 +62,13 @@ export const FNS: { [K in WorkerName]: (...args: WireArgs<K>) => Promise<WorkerR
   mergeSheets: (bufs, picks, names) => mergeSheets(bufs.map(buf), picks, names),
   fillReport: (tpl, r, ids, d, o) => fillReport(buf(tpl), state, r, ids, d, o),
   placeSheets: (target, out, pairs, mine) => placeSheets(buf(target), buf(out), pairs, mine),
-  previewReport: (tpl, r, ids, d, pages, sample, saved) =>
-    previewReport(buf(tpl), state, r, ids, d, pages, sample, saved),
+  previewReport: (tpl, r, ids, d, pages, sample, saved, o) =>
+    previewReport(buf(tpl), state, r, ids, d, pages, sample, saved, o),
   previewTemplate: (tpl, sheet) => previewTemplate(buf(tpl), sheet),
-  previewBuilt: async (o0, r, ids, d, pages, sample, saved) => {
+  previewBuilt: async (o0, r, ids, d, pages, sample, saved, many) => {
     const o = forBuild(o0, r);
     const b = await buildTemplate(o, r.kind, xlLook(state.settings), stateFieldOf(state));
-    return previewReport(b.data, state, withBuilt(r, b, o), ids, d, pages, sample, saved);
+    return previewReport(b.data, state, withBuilt(r, b, o), ids, d, pages, sample, saved, many);
   },
   zipHash: (b) => zipHash(buf(b)),
   valuesHash: (b) => valuesHash(buf(b)),

@@ -11,11 +11,17 @@ import type { AppState } from '../model/state';
 import type { When } from '../tableview/types';
 import { resolveAna } from './anaResolve';
 import { resolveHk } from './hkResolve';
+import type { OfficeSource } from './officeTypes';
 import { resolveRec } from './recResolve';
 
-export function resolveForm(s: AppState, r: Report, d: ISODate, clock: When) {
-  const a = resolveAna(s, r, d, clock);
+export function resolveForm(s: AppState, r: Report, d: ISODate, clock: When, src?: OfficeSource) {
+  const a = resolveAna(s, r, d, clock, src);
   const h = resolveHk(s, a.r, d);
-  const x = resolveRec(s, h.r, d, clock);
-  return { r: x.r, ids: x.ids ?? h.ids ?? a.ids ?? undefined, warnings: [...a.warnings, ...h.warnings, ...x.warnings] };
+  const x = resolveRec(s, h.r, d, clock, src);
+  return {
+    r: x.r,
+    ids: x.ids ?? h.ids ?? a.ids ?? undefined,
+    warnings: [...a.warnings, ...h.warnings, ...x.warnings],
+    offices: x.offices,
+  };
 }

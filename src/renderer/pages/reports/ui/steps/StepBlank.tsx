@@ -16,6 +16,7 @@ import { Alert, Segmented } from '../../../../shared/ui';
 import type { OpenPick } from '../../model/openPick';
 import { kindLbl } from '../../model/text';
 import { StepPick } from './StepPick';
+import type { OfficeAnswer } from '../../model/useOfficeRows';
 import { StepRec } from './StepRec';
 
 // «Για ποια μέρα» of a «Κενός πίνακας» that is the first table (its date and its value tables follow the day)
@@ -121,17 +122,29 @@ export interface PickTableProps {
   recCount?: number;
   /** The day of the paper. */
   d: string;
+  /** What the offices below give the open table of records, and the change of its choice. */
+  officeAnswer?: OfficeAnswer;
+  setOffices?: (offices: RecDef['offices']) => void;
 }
 
 // «Ποια μπαίνουν» of a table of records (a thing of «Αναλύσεις»)
-function recStep({ r, upd, open, d, recCount = 0 }: PickTableProps, rec: RecDef) {
+function recStep({ r, upd, open, d, recCount = 0, officeAnswer, setOffices }: PickTableProps, rec: RecDef) {
   const { t } = open;
   const set = (next: RecDef) =>
     upd(t ? { more: (r.more || []).map((m) => (m.id === t.id ? { ...m, rec: next } : m)) } : { rec: next });
   return (
     <div className="stack">
       {!t && dayRow(r, upd)}
-      <StepRec key={(t?.id ?? 'main') + rec.of} rec={rec} set={set} n={recCount} d={d} day={r.day} />
+      <StepRec
+        key={(t?.id ?? 'main') + rec.of}
+        rec={rec}
+        set={set}
+        n={recCount}
+        d={d}
+        day={r.day}
+        answer={officeAnswer}
+        setOffices={setOffices}
+      />
     </div>
   );
 }

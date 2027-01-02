@@ -103,6 +103,7 @@ function noPeopleRow({ o, setO, setTi, upd }: BuildCtx) {
 const moreCols = ({ r, setT, cv }: BuildCtx, bt: BuildTable): ColsEditorProps => ({
   kind: bt.kind,
   of: r.more?.find((t: RepTable) => t.id === bt.id)?.rec?.of,
+  offices: !!r.more?.find((t: RepTable) => t.id === bt.id)?.rec?.offices,
   cols: bt.cols,
   stNew: (r.more || []).find((t: RepTable) => t.id === bt.id)?.pick.stNew,
   setCols: (cols, from) =>
@@ -114,6 +115,7 @@ const moreCols = ({ r, setT, cv }: BuildCtx, bt: BuildTable): ColsEditorProps =>
 const firstCols = ({ kind, o, r, set, cv }: BuildCtx): ColsEditorProps => ({
   kind,
   of: r.rec?.of,
+  offices: !!r.rec?.offices,
   cols: o.cols,
   stNew: r.pick.stNew,
   setCols: (cols, from) => set(kind === 'blank' ? { cols, grid: regrid(o.grid, o.cols, cols, from) } : { cols }),

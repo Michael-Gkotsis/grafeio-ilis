@@ -168,7 +168,9 @@ function stepBody(m: ReportPageModel) {
           build={build}
           counts={m.kindCount}
           of={recOf(r, m.cti)}
-          setThing={(of) => m.setTableThing(m.cti, of)}
+          many={m.many}
+          offices={!!(m.cti ? r.more?.[m.cti - 1] : r)?.rec?.offices}
+          setThing={(of, many) => m.setTableThing(m.cti, of, many)}
           thingCounts={m.thingCount}
         />
       )}
@@ -180,11 +182,22 @@ function stepBody(m: ReportPageModel) {
           onDraw={() => m.setPvTab('who')}
           d={m.d}
           recCount={m.recNames?.length}
+          officeAnswer={m.officeAnswer}
+          setOffices={(x) => m.setRecOffices(m.cti, x)}
         />}
       {table && mode === 'build' && build && buildStep(m, build, part)}
       {table && mode === 'upload' && mapStep(m, part)}
       {step === STEP.out && (
-        <StepOut r={r} upd={upd} mode={mode} insp={m.insp} rows={m.p.rows} d={m.d} auto={m.facts.name} />
+        <StepOut
+          r={r}
+          upd={upd}
+          mode={mode}
+          insp={m.insp}
+          rows={m.p.rows}
+          d={m.d}
+          auto={m.facts.name}
+          tinfo={m.facts.tinfo}
+        />
       )}
       {step === STEP.check && <StepCheck m={m} />}
     </div>

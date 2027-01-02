@@ -11,6 +11,7 @@ import { autoName } from '../../../../shared/repPage';
 import { forBuild, withBuilt, type RepTpl, type Report } from '../../../../shared/reports';
 import { sigsClean } from '../../../../shared/sigs';
 import { hasVals, type ValueTable } from '../../../../shared/values';
+import { NO_OFFICE } from './flow';
 import type { PageCtx } from './pageTpl';
 import { repsOf, uid } from './text';
 
@@ -25,6 +26,7 @@ export function missingText(c: Pick<PageCtx, 'r' | 'mode' | 'build'>, i: number)
   if (i >= 3 && mode === 'build' && !build?.cols.length && !onlyValues(c)) return 'Βάλε τουλάχιστον μία στήλη.';
   if (i >= 3 && mode === 'upload' && !r.cols.length && !hasVals(r))
     return 'Δείξε ποια στήλη παίρνει τι (τουλάχιστον μία).';
+  if (i >= 3 && [r, ...(r.more || [])].some((t) => t.rec?.offices?.ids?.length === 0)) return NO_OFFICE;
   if (i >= 3) {
     const n = (
       mode === 'build' ? (build?.more || []).map((t) => t.cols.length) : (r.more || []).map((t) => t.cols.length)

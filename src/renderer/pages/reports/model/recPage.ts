@@ -43,5 +43,9 @@ export function useThingCounts(state: AppState, today: string, d: string) {
 export function useRecNames(state: AppState, r: Report, i: number, today: string, d: string): string[] | null {
   const t = i === 0 ? r : r.more?.[i - 1];
   const rec = t?.rec;
-  return useMemo(() => (t && rec ? recList(state, t, d, nowClock(today)) : null), [state, rec, t?.tday, today, d]);
+  // a table of many offices has no list here: the window has no copies of them
+  return useMemo(
+    () => (t && rec && !rec.offices ? recList(state, t, d, nowClock(today)) : null),
+    [state, rec, t?.tday, today, d],
+  );
 }

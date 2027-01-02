@@ -31,6 +31,7 @@ import { printPreview } from '../print';
 import { notify } from '../sources';
 import { countTimes, repTimes } from './times';
 import { nextFree } from './dupName';
+import { withOffices } from './officeAnswers';
 import { isPrintOnly, writeTempPrint } from './printOnly';
 import { savedSigs, writeRepSheet } from './sheet';
 
@@ -47,12 +48,9 @@ async function runFile(
 ): Promise<RepOut> {
   const buf = await tplBuf(file);
   const rs = savedSigs(r, file);
-  const out = await off(
-    'fillReport',
-    [buf, rs, ids, date, { headId: opts?.headId }],
-    () => fillReport(buf, s, rs, ids, date, { headId: opts?.headId }),
-    s,
-  );
+  const o = await withOffices(s, rs, date, { headId: opts?.headId });
+  const out = await off('fillReport', [buf, rs, ids, date, o], () => fillReport(buf, s, rs, ids, date, o), s);
+  const n = out.n === undefined ? {} : { n: out.n };
   const ext = /\.xlsm$/i.test(file) ? '.xlsm' : '.xlsx';
   const name = out.name.replace(/\.xlsx$/, ext);
   const warnings = [...(out.warnings || [])];
@@ -62,7 +60,7 @@ async function runFile(
     logWrite('Έντυπο ' + r.name, t0);
     const p = await printPreview(tmp.file, out.sheets, !!r.fixsz, true, warnings, tmp.drop);
     if (!p.ok) warnings.push('Δεν άνοιξε η εκτύπωση: ' + p.error);
-    return { ok: true, file: tmp.file, warnings, sheets: out.sheets };
+    return { ok: true, file: tmp.file, warnings, sheets: out.sheets, ...n };
   } else {
     const dir = outputDir();
     const there = (n: string) => fs.existsSync(path.join(dir, n));
@@ -76,7 +74,7 @@ async function runFile(
       const p = await printPreview(f, out.sheets, !!r.fixsz, true, warnings);
       if (!p.ok) warnings.push('Δεν άνοιξε η εκτύπωση: ' + p.error);
     } else if (!opts?.quiet) shell.openPath(f);
-    return { ok: true, file: f, warnings, sheets: out.sheets };
+    return { ok: true, file: f, warnings, sheets: out.sheets, ...n };
   }
 }
 
@@ -118,7 +116,7 @@ export function registerReportRunIpc() {
           at,
           date,
           ids: ids.slice(0, 2000),
-          n: ids.length,
+          n: res.n ?? ids.length,
           file: res.file,
           ...(res.sheets && r.out === 'sheet' && !print ? { sheets: res.sheets } : {}),
         };
