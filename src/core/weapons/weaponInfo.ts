@@ -197,7 +197,7 @@ function armInfo(st: ArmState, d: ISODate, now?: string): ArmInfo {
  */
 export function weaponInfo(
   s: Pick<AppState, 'people' | 'settings'> &
-    Partial<Pick<AppState, 'guards' | 'dutyLog' | 'weaponLog' | 'rules' | 'dutyFix' | 'assets'>>,
+    Partial<Pick<AppState, 'guards' | 'dutyLog' | 'weaponLog' | 'rules' | 'dutyFix' | 'assets' | 'statuses' | 'caps'>>,
   d?: ISODate,
   now?: string,
 ): WeaponInfo {
@@ -219,7 +219,8 @@ export function weaponInfo(
   }
   const arm = d
     ? armInfo(
-        { guards: s.guards || {}, dutyLog: s.dutyLog || {}, settings: s.settings, rules: s.rules, dutyFix: s.dutyFix },
+        // a «Χαλαρά» armed seat asks if its man is unarmed today: that reads the people, their statuses and «Ποιος κάνει τι»
+        { ...s, guards: s.guards || {}, dutyLog: s.dutyLog || {}, statuses: s.statuses || [], caps: s.caps || {} },
         d,
         now,
       )

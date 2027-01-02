@@ -15,6 +15,7 @@ import type { ISODate } from '../lib/dates';
 import { norm } from '../lib/text';
 import type { Esso, EssoSeries } from '../model/documents';
 import { officeData } from './officeData';
+import { dutyKeep, fixedKept, guestsKept } from './dutyKeep';
 import { stayData } from './stayers';
 import { keptRoomPlans } from './roomPlanKeep';
 export type { Esso, EssoSeries } from '../model/documents';
@@ -130,11 +131,17 @@ export function freshState(
   }
   const kept = stay?.size ? stayData(s, stay) : null;
   const stayed = new Set((kept?.people || []).map((p) => p.id));
+  const cadrePids = new Set(s.cadreList.map((c) => c.pid));
+  const alive = (pid: number) => stayed.has(pid) || (pid < 0 && cadrePids.has(pid));
+  settings.fixed = fixedKept(st.fixed, alive);
+  if (st.guests) settings.guests = guestsKept(st.guests, alive);
+  const cadre = cadreAndRegister(s, stayed);
   return {
     ...emptyState(),
-    ...cadreAndRegister(s, stayed),
+    ...cadre,
     ...officeData(s, stayed),
     ...(kept || {}),
+    ...dutyKeep(s, alive, kept?.guards ?? cadre.guards ?? {}),
     rules: s.rules,
     settings,
     // empty lists, never missing: the store writes every kv key and an undefined one cannot be bound (P-243)
