@@ -1,6 +1,7 @@
 // Who is in the strength ON A DAY: the one rule for every number and list that speaks about a day.
 //
-// Purpose: `soldierOn`, `cadreOn`, `departureOn` (the departure whose first day out is the day) and `plannedMoveOn`.
+// Purpose: `soldierOn`, `cadreOn`, `departureOn` (the departure whose first day out is the day), `plannedMoveOn` and
+//   `movesDue` (the daily job has a departure or return to apply).
 // Does NOT: apply a move (core/commands/handlers/unitMoves.ts) or answer «is he in the strength NOW» (`active`).
 // Owner layer: core/people (pure: no fs, no Electron, no React); imports leaving.ts only.
 // Why: `active` is true NOW. A planned departure leaves the man `active`, and a man who left yesterday was there the
@@ -83,15 +84,27 @@ export function departureOn(s: SettingsIn, p: Person, d: ISODate): { at?: string
 
 /**
  * True when the cadre member is in the strength on day `d`: before `outOn` (the day of a departure, done or planned),
- * and with no `outOn` what `active` says. A member set active again by hand loses `outOn` (handleSaveCadreKeepOut).
+ * and with no `outOn` what `active` says. A member set active again by hand loses `outOn` (handleSaveCadreKeepOut);
+ * the closed absence stays in `outs`.
  */
-export const cadreOn = (c: Pick<Cadre, 'active' | 'outOn'>, d: ISODate): boolean =>
-  c.outOn ? d < c.outOn : !!c.active;
+export const cadreOn = (c: Pick<Cadre, 'active' | 'outOn' | 'outs'>, d: ISODate): boolean => {
+  if (c.outs?.some((o) => d >= o.from && d < o.to)) return false;
+  return c.outOn ? d < c.outOn : !!c.active;
+};
+
+/**
+ * A waiting departure or return of anybody (soldier or cadre member, any office mode) has reached its day: the daily
+ * command `applyMoves` has work to do.
+ * @see test/moves-due.test.ts
+ */
+export const movesDue = (s: { people: Person[]; cadreList: Cadre[] }, day: ISODate): boolean =>
+  s.people.some((p) => p.moves?.some((m) => !m.done && m.on <= day)) ||
+  s.cadreList.some((c) => c.active && !!c.outOn && c.outOn <= day);
 
 /** Why a member is not in the strength on a day: «Φεύγει από τη δύναμη 15/01» while the departure is still to come. */
 export const cadreOutText = (c: Pick<Cadre, 'active' | 'outOn'>): string =>
   c.active && c.outOn ? 'Φεύγει από τη δύναμη ' + dm(c.outOn) : 'Εκτός δύναμης';
 
 /** The member was in the strength on some day of the month `ym` or later: the month grids keep his row. */
-export const cadreFrom = (c: Pick<Cadre, 'active' | 'outOn'>, ym: string): boolean =>
+export const cadreFrom = (c: Pick<Cadre, 'active' | 'outOn' | 'outs'>, ym: string): boolean =>
   !!c.active || cadreOn(c, ym + '-01');

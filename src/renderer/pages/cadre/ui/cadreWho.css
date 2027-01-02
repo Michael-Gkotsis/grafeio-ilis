@@ -118,6 +118,7 @@ button.cwho__cell {
 }
 .cwho__cell--no,
 .cwho__cell--si,
+.cwho__cell--side,
 .cwho__cell--need {
   background: var(--bad-bg);
   color: var(--bad);

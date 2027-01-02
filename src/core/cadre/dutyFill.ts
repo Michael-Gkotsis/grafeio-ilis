@@ -16,7 +16,7 @@ import { cadreOn } from '../people/strengthDay';
 import { addDays, weekday, type ISODate } from '../lib/dates';
 import type { Cadre, CadreDuty, CadreDutyPerson, CadreService } from '../model/cadreRecord';
 import type { AppState } from '../model/state';
-import { type CadreSeatFill, cadreOnlyOf } from '../duty/cadreOnly';
+import { type CadreSeatFill, cadreOnlyOf, cadreOnlyOn } from '../duty/cadreOnly';
 import { isHol } from '../duty/holidays';
 import { cadreStatusOn, orderedCadre } from './cadre';
 import { dutyCfgOf, groupsOf, isOff, live, personOf, svcLimitOf } from './dutyCfg';
@@ -346,7 +346,7 @@ export function autoFill(
       }
     }
     // a post of a group that does not exist any more stays empty
-    for (const [k, v] of co)
+    for (const [k, v] of cadreOnlyOn(s.settings, d))
       if (!cfg.groups.some((x) => x.id === v.group) && !s.guards[d]?.[k]) seatEmpty.push({ date: d, k });
   }
   const res = r.loose.length ? { ...out, loose: r.loose } : out;

@@ -39,6 +39,16 @@ export interface RankNext {
   from: ISODate;
 }
 
+/**
+ * What the rank was before a planned one was applied: on the days before `until` (yyyy-mm-dd) the papers still write it.
+ * `hk` = the ΗΚΑΙ row of a cadre member then. An older version ignores the field.
+ */
+export interface RankWas {
+  rank: string;
+  hk?: string;
+  until: ISODate;
+}
+
 /** A soldier. Optional fields are written only when set; Excel columns are noted where the app and the file differ. */
 export interface Person {
   id: number;
@@ -83,6 +93,7 @@ export interface Person {
   outTo?: string;
   /** A rank decided for later (ΕΠΟΠ / ΟΒΑ, ranks of 2027); applied by `applyRanks`. An older version ignores it. */
   rankNext?: RankNext;
+  rankWas?: RankWas; // kept when a planned rank is applied, for the papers of earlier days
   moves?: Move[]; // strength moves (unit mode): planned and past ones, in the order entered
   serve?: ServeMonths; // months of service for the discharge (unit mode); missing = 12; an older version reads 3, 6 and 14 as 12
   // G1/G2 (leave rules, ΤΑΠ, discharge day; all optional and additive, an older version ignores them; core/leaves/)

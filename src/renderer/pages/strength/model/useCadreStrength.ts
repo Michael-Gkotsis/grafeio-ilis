@@ -8,6 +8,7 @@
 // Covering test: test/pa3-cadre-strength.test.ts, test/screens-strength-who.test.ts.
 import { useEffect, useMemo, useState } from 'react';
 import { hkaiCounts } from '../../../../core/duty/hkaiCount';
+import { withRanksOn } from '../../../../core/people/rankNext';
 import type { ISODate } from '../../../../shared/dates';
 import type { AppState } from '../../../../shared/domain';
 import {
@@ -59,15 +60,17 @@ export interface CadreStrength {
  * @returns the day, the filtered members, the 30-day series and the ΗΚΑΙ verdict (the last two are null at first)
  */
 export function useCadreStrength(state: AppState, date: ISODate, find: CadreFind, withSeries: boolean): CadreStrength {
-  const day = useMemo(() => plainCadre(state, cadreDay(state, date)), [state, date]);
+  // a planned rank that has started by the day, as on the ΗΚΑΙ of that day
+  const view = useMemo(() => withRanksOn(state, date), [state, date]);
+  const day = useMemo(() => plainCadre(view, cadreDay(view, date)), [view, date]);
   const shown = useMemo(
     () => filterMembers(day.members, find, state.ownFields),
     [day, find.q, find.cat, find.sex, state.ownFields],
   );
   const series = useAfterPaint(() => (withSeries ? cadreSeries(state, date) : null), [state, date, withSeries]);
   const hkai = useAfterPaint(() => {
-    const h = hkaiCounts(state, date);
-    return { total: h.total, same: sameAsHkai(day, h, state.settings.lists) };
-  }, [state, date, day]);
+    const h = hkaiCounts(view, date);
+    return { total: h.total, same: sameAsHkai(day, h, view.settings.lists) };
+  }, [view, date, day]);
   return { day, shown, series, hkai };
 }

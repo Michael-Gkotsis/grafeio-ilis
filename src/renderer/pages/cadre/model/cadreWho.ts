@@ -85,7 +85,9 @@ export const cellWord = (c: ServiceCell): string =>
       ? 'μέτρο'
       : c.kind === 'si'
         ? 'Σ.Ι.'
-        : c.kind === 'need'
+        : c.kind === 'side'
+          ? 'Αξκοί'
+          : c.kind === 'need'
           ? 'δεν έχει'
           : c.kind === 'no'
             ? 'Όχι'
@@ -95,7 +97,7 @@ export const cellWord = (c: ServiceCell): string =>
 export const cellTip = (c: ServiceCell, canWrite: boolean): string | undefined =>
   c.kind === 'measure'
     ? c.text + ' · πάτα για να το ανοίξεις'
-    : c.kind === 'si' || c.kind === 'need'
+    : c.kind === 'si' || c.kind === 'need' || c.kind === 'side'
       ? c.text
       : c.kind === 'none'
         ? 'Δεν είναι σε ομάδα με αυτή την υπηρεσία'

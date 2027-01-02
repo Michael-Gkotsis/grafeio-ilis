@@ -12,7 +12,7 @@ import type { ISODate } from '../lib/dates';
 import type { Cadre, CadreDuty, CadreService } from '../model/cadreRecord';
 import type { Settings } from '../model/settings';
 import type { AppState } from '../model/state';
-import { cadreOnlyAll, cadreOnlyOf } from '../duty/cadreOnly';
+import { cadreOnlyAll, cadreOnlyOf, cadreOnlyOn } from '../duty/cadreOnly';
 import { cadreOf, nextCadrePid } from '../duty/indexes';
 import { dutyCfgOf } from './dutyCfg';
 
@@ -92,7 +92,8 @@ function scheduleToPosts(w: Work, next: AppState, was: Set<CadreDuty>) {
   }
   for (const x of [...w.list]) {
     if (x.via || was.has(x) || !posts.has(x.svc) || !ISO.test(x.date)) continue;
-    const ks = posts.get(x.svc) as string[];
+    const live = cadreOnlyOn(next.settings, x.date);
+    const ks = (posts.get(x.svc) as string[]).filter((k) => live.has(k));
     const mine = ks.find((k) => cadreAt(w, x.date, k)?.id === x.cid);
     const k = mine || ks.find((q) => w.guards[x.date]?.[q] == null);
     if (!k) continue;

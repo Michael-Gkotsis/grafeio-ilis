@@ -9,6 +9,7 @@
 //   A later date: the men stay in the strength until the day (`applyDueMoves` every day), but their seats and exits from then on go now,
 //   so the sergeant can plan the replacement.
 // Covering test: test/pr21-leave-group.test.ts.
+import type { Cadre } from '../../model/cadreRecord';
 import { heldOf, heldWarn } from '../../assets/assets';
 import { addDays, dm, type ISODate } from '../../lib/dates';
 import { upper } from '../../lib/text';
@@ -167,6 +168,12 @@ export function handleSaveCadreKeepOut(s: AppState, c: CommandOf<'saveCadre'>, c
     if (made) return { ...r, state: withOwnNew(r.state, 'c:' + made.id, c.own) };
   }
   if (!old?.outOn) return r;
+  // back in the strength after he had left: the closed absence stays (same day = a correction, nothing to keep)
+  const from = old.outOn;
+  const back = (x: Cadre): Cadre =>
+    x.id === old.id && x.active && from < ctx.today
+      ? { ...x, outs: [...(x.outs ?? []), { from, to: ctx.today, why: old.outWhy, where: old.outTo }] }
+      : x;
   // unticked today while a departure is still planned: he is out from today, not from the planned day
   const outOn = old.active && old.outOn > ctx.today && c.cadre.active === false ? ctx.today : old.outOn;
   return {
@@ -174,14 +181,14 @@ export function handleSaveCadreKeepOut(s: AppState, c: CommandOf<'saveCadre'>, c
     state: {
       ...r.state,
       cadreList: r.state.cadreList.map((x) =>
-        x.id === old.id && (!x.active || (old.outOn as string) > ctx.today)
+        x.id === old.id && (!x.active || from > ctx.today)
           ? {
               ...x,
               outOn,
               ...(old.outWhy ? { outWhy: old.outWhy } : {}),
               ...(old.outTo ? { outTo: old.outTo } : {}),
             }
-          : x,
+          : back(x),
       ),
     },
   };

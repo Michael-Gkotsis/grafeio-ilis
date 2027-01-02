@@ -299,7 +299,7 @@ export interface PvOpts {
 }
 export async function fillReport(
   tpl: Buffer | Uint8Array,
-  s: AppState,
+  s0: AppState,
   r0: Report,
   ids0: (number | string)[],
   d: ISODate,
@@ -318,7 +318,7 @@ export async function fillReport(
   // «Σταθερό μέγεθος γραμμάτων» (Michael, 4/11): οι στήλες μένουν όσο είναι στο πρότυπο και ό,τι δεν χωρά αναδιπλώνεται (ψηλώνει η γραμμή),
   // χωρίς να μικραίνει· αν φάρδαιναν οι στήλες, ο πίνακας θα ξέφευγε από τη σελίδα και η εκτύπωση θα μίκραινε όλα τα γράμματα
   const clock = o.clock || { today: todayISO(), now: nowMin() };
-  const { r, ids = ids0, warnings, offices } = resolveForm(s, r0, d, clock, o.answers && sourceOf(o.answers));
+  const { s, r, ids = ids0, warnings, offices } = resolveForm(s0, r0, d, clock, o.answers && sourceOf(o.answers));
   const wb = await Workbook.open(tpl);
   wb.widen = !r.fixed && !r.fixsz;
   wb.keepSize = !!r.fixsz;

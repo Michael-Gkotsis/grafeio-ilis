@@ -10,7 +10,7 @@
 import type { ISODate } from '../lib/dates';
 import type { CadreDutyCfg, CadreService } from '../model/cadreRecord';
 import type { AppState } from '../model/state';
-import type { CadreOnly } from '../duty/cadreOnly';
+import { cadreOnlyOn, type CadreOnly } from '../duty/cadreOnly';
 import { runsOn } from './dutyCfg';
 
 /** The service of the schedule that a «Μόνο στελέχη» post counts as: `as`, else the first of the group; no days, no limit of people. */
@@ -45,18 +45,19 @@ const rank = (x: DayPlace): number => (x.svc.need ? (x.svc.need.loose ? 1 : 0) :
 
 /** The places of day `d` in the order of the fill. */
 export function dayPlaces(p: PlaceSource, d: ISODate): DayPlace[] {
+  const live = cadreOnlyOn(p.s.settings, d); // a post of a duty that has not started yet or has ended is no place
   const out = p.cfg.groups.flatMap((g): DayPlace[] => {
     const services = p.seatsOnly ? [] : g.services.filter((v) => runsOn(v, d));
     return [
       ...services.map((v) => {
         // a «Μόνο στελέχη» post tied to this service is one of its places (the post itself fills it); posts that already have an entry (via) count already
         const have = p.by.get(d + '|' + v.id) || [];
-        const tied = (p.linkedBy.get(v.id) || []).filter((k) => !have.some((x) => x.via === k)).length;
+        const tied = (p.linkedBy.get(v.id) || []).filter((k) => live.has(k) && !have.some((x) => x.via === k)).length;
         return { group: g.id, svc: v, missing: v.perDay - have.length - tied };
       }),
       // the posts of the «Μόνο στελέχη» services of this group, after its services: only the empty ones
       ...(p.seatsBy.get(g.id) || [])
-        .filter((x) => !p.s.guards[d]?.[x.k])
+        .filter((x) => live.has(x.k) && !p.s.guards[d]?.[x.k])
         .map((x) => ({ group: g.id, svc: x.svc, k: x.k, missing: 1 })),
     ];
   });
