@@ -6,11 +6,23 @@
 //   these words; importing dutyMonths.ts there pulled the sheet readers into the first bundle of the app (slower start).
 // Covering test: test/pr220b-month-sheets.test.ts.
 
-/** A month sheet that is not used: `layout` = other columns, `same` = another sheet already has its month. */
+/**
+ * A month sheet that is not used: `layout` = other columns, `same` = another sheet already has its month, `year` = it
+ * is filled, says no year and is probably last year's (`year` = the year it would otherwise be taken for).
+ */
 export interface SkippedSheet {
   name: string;
-  why: 'layout' | 'same';
+  why: 'layout' | 'same' | 'year';
+  year?: string;
 }
+
+/** The sentence for one filled sheet with no year that was left alone. */
+export const yearSheetText = (x: SkippedSheet): string =>
+  'Το φύλλο ' +
+  x.name +
+  ' έχει ήδη υπηρεσίες και δεν γράφει χρονιά: δεν διαβάστηκε και δεν γράφεται. Αν είναι του ' +
+  x.year +
+  ', διάλεξέ το ως «Φύλλο».';
 
 const list = (names: string[]) => names.join(', ');
 /**
@@ -36,6 +48,7 @@ export function readSheetsText(read: string[], skipped: SkippedSheet[], n: numbe
       : same.length
         ? 'Δεν διαβάστηκαν τα φύλλα ' + list(same) + ': ο μήνας τους υπάρχει ήδη σε άλλο φύλλο.'
         : '',
+    ...skipped.filter((x) => x.why === 'year').map(yearSheetText),
   ];
   return parts.filter(Boolean).join(' ');
 }

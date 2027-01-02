@@ -23,7 +23,7 @@ import { planDutiesWrite } from './dutyCheckBack';
 import { isCadreKind, isStatusKind, canCreate } from './fields';
 import { planPeopleNew } from './newRoster';
 import { ownWrites } from './ownColumns';
-import { outSheetOf, planOutSheet, type OtherCell } from './outsideMove';
+import { backFromOut, outSheetOf, planOutSheet, type OtherCell } from './outsideMove';
 import { makeMatcher } from './peopleMatch';
 import { type PersonSnap, personVals, type FullPlan, snapPeople } from './peopleSnap';
 import { planPeopleWrite } from './personnelBack';
@@ -42,12 +42,14 @@ function outCells(
   b: SourceBinding,
   s: AppState,
   hadRow: number[],
-): { other: OtherCell[]; warn?: string[] } {
-  const own = s.settings.sources?.outside;
-  if (own && own.file === b.file && own.sheet === sheet.name) return { other: [] };
-  const x = planOutSheet(sheet, s, hadRow);
-  return { other: x.cells, ...(x.warn ? { warn: [x.warn] } : {}) };
+  keys: string[],
+): { other: OtherCell[]; marks: string[]; warn?: string[] } {
+  if (ownOutside(sheet.name, b, s)) return { other: [], marks: keys.filter((k) => k.startsWith('out:')) };
+  const x = planOutSheet(sheet, s, hadRow, keys);
+  return { other: x.cells, marks: x.marks, ...(x.warn ? { warn: x.warn } : {}) };
 }
+const ownOutside = (name: string, b: SourceBinding, s: AppState) =>
+  s.settings.sources?.outside?.file === b.file && s.settings.sources.outside.sheet === name;
 const LINKED = ['rank', 'origin', 'spec', 'last', 'first', 'father', 'asm', 'phone', 'room'];
 /**
  * Details of a person (rank, room, phone…) that changed in the app since the last read or write of this table: they
@@ -150,10 +152,16 @@ export function planSource(
         others.map((x) => x.name),
         b.sheet,
       );
+    const outSheet = outName ? others!.find((x) => x.name === outName)! : undefined;
+    const keys = meta?.keys || [];
+    const returned = outSheet && !ownOutside(outSheet.name, b, s) ? backFromOut(outSheet, s, keys) : [];
     const p = planPeopleWrite(sh, b, s, meta?.snap || snapFromSheet(sh, b, s.people), meta?.keys, {
       outSheet: others ? !!outName : undefined,
+      returned,
     });
-    const out = outName ? outCells(others!.find((x) => x.name === outName)!, b, s, p.left) : { other: [] as OtherCell[] };
+    const out = outSheet
+      ? outCells(outSheet, b, s, p.left, keys)
+      : { other: [] as OtherCell[], marks: keys.filter((k) => k.startsWith('out:')) };
     return ownWrites(s, 'p', sh, b, meta, {
       ...(out.other.length ? { other: out.other } : {}),
       sets: p.sets,
@@ -163,7 +171,7 @@ export function planSource(
       fresh: p.fresh,
       gone: p.gone,
       header: [],
-      keys: p.keys,
+      keys: [...p.keys, ...out.marks],
       added: p.added,
       changed: p.changed,
       cleared: p.cleared,

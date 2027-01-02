@@ -8,6 +8,7 @@
 // Covering test: test/sources*.test.ts, test/plan*.test.ts; the Electron comparison in the PR description.
 import fs from 'fs';
 import path from 'path';
+import { lastYears } from '../../../core/excel-in/dutyMonths';
 import { today } from '../../../shared/dates';
 import type { NewOut } from '../../app/types';
 import type { WritePreview } from '../../../shared/api';
@@ -86,9 +87,14 @@ async function newPlace(
     if (cur && /\.xls[xm]$/i.test(cur.file) && fs.existsSync(cur.file)) {
       try {
         const book = await readBook(cur.file);
+        // a filled sheet with no year may be last year's: then a new sheet is made (`lastYears`)
+        const old = book.sheets.find((x) => x.name === cur.sheet);
+        const saved = (old && bindingMonth(old, cur, today())) || cur.month;
+        const keys = srcMeta.get('duties')?.keys;
         const mine = book.sheets.find((x) => {
           const h = bestFor('duties', [x]);
-          return h && bindingMonth(x, { ...cur, header: h.header }, today()) === ym;
+          const at = h && { ...cur, sheet: x.name, header: h.header, cols: h.cols };
+          return !!at && bindingMonth(x, at, today()) === ym && !(saved && lastYears(x, at, today(), saved, keys, book.sheets));
         });
         if (mine) {
           const h = bestFor('duties', [mine])!;

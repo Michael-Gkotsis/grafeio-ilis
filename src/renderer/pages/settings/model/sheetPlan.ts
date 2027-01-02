@@ -267,7 +267,7 @@ function dutiesPlan(sheet: RawSheet, e: PlanEnv): SheetRes {
   const p0 = planDuties(sheet, e.b, e.state, e.month, e.today, e.choices, e.synced);
   // PR 2.20b: the other month sheets of the file, each with ITS month and the same columns; the others are not asked
   // about unknown names (the choices are rows of the saved sheet)
-  const more = otherMonthSheets(e.sheets || [], e.b, e.today, e.month);
+  const more = otherMonthSheets(e.sheets || [], e.b, e.today, e.month, e.synced);
   const others = more.use.map((m) => ({
     name: m.sheet.name,
     plan: planDuties(m.sheet, m.b, e.state, m.month, e.today, {}, e.synced),

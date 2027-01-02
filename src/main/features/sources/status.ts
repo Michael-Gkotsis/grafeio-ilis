@@ -10,6 +10,7 @@
 //   `notify` back (it is imported here), so main.ts still hands it over with `onAutoWriteDeps`.
 // Covering test: test/sources*.test.ts, test/status*.test.ts; the Electron comparison in the PR description.
 import path from 'path';
+import { lastYears } from '../../../core/excel-in/dutyMonths';
 import { eventChannel } from '../../ipc/handle';
 import { today } from '../../../shared/dates';
 import type { CmdResult, SourceStatus } from '../../../shared/api';
@@ -52,11 +53,14 @@ async function dutyFacts(kind: ListKind, b: SourceBinding, exists: boolean) {
     out.month = (sh && bindingMonth(sh, b, today())) || undefined;
     // P-038: the file may already hold the sheet of this month (the binding points at an older one)
     const ym = today().slice(0, 7);
-    if (out.month && out.month < ym)
-      out.monthSheet = !!(await bookNow(b.file))?.sheets.some((x) => {
+    if (out.month && out.month < ym) {
+      const all = (await bookNow(b.file))?.sheets || [];
+      out.monthSheet = all.some((x) => {
         const h = bestFor('duties', [x]);
-        return !!h && bindingMonth(x, { ...b, header: h.header }, today()) === ym;
+        const at = h && { ...b, sheet: x.name, header: h.header, cols: h.cols };
+        return !!at && bindingMonth(x, at, today()) === ym && !lastYears(x, at, today(), out.month!, srcMeta.get(kind)?.keys, all);
       });
+    }
     if (sh && b.unit) out.dutyNeeds = unresolvedCodes(sh, b, store.state.settings);
   } catch {
     /* try again later */
