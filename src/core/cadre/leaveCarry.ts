@@ -28,7 +28,10 @@ export interface CarrySource {
   early: (year: number) => number;
   /** «Υπόλοιπο από πέρσι» written by hand for the year, or null. */
   typed: (year: number) => number | null;
-  /** The app has something written about him in the year (else its 30 days are not a real balance). */
+  /**
+   * The app has a leave of his, or days of a quota written by hand, in the year or before it (else its 30 days are not a
+   * real balance: he may be new to the app). Another status (ΕΥ, a move…) says nothing about his leaves.
+   */
   known: (year: number) => boolean;
 }
 
@@ -87,13 +90,13 @@ export const sumDays = (grants: CadreGrant[], kind: CadreGrant['kind']): number 
   grants.filter((g) => g.kind === kind).reduce((n, g) => n + g.days, 0);
 
 /**
- * @param of - `uses`: his statuses that use the quota, `all`: every status of his, `grants`: his grants of every year
+ * @param of - `uses`: his statuses that use the quota, `leaves`: every leave of his, `grants`: his grants of every year
  */
 export function carrySource(
   settings: Settings,
   q: LeaveQuota,
   count: CadreLeaveCfg['count'],
-  of: { uses: CadreAbs[]; all: CadreAbs[]; grants: CadreGrant[] },
+  of: { uses: CadreAbs[]; leaves: CadreAbs[]; grants: CadreGrant[] },
 ): CarrySource {
   const grants = (y: number) => of.grants.filter((g) => g.year === y && g.quota === q.id);
   return {
@@ -110,7 +113,7 @@ export function carrySource(
       return typed.length ? sumDays(typed, 'carry') : null;
     },
     known: (y) =>
-      of.grants.some((g) => g.year === y) || of.all.some((a) => a.from <= y + '-12-31' && a.to >= y + '-01-01'),
+      of.grants.some((g) => g.year <= y && g.quota !== 'apal') || of.leaves.some((a) => a.from <= y + '-12-31'),
   };
 }
 

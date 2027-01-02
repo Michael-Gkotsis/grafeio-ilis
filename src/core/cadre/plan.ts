@@ -362,7 +362,7 @@ export interface PlanSheet {
   legend: { code: string; name: string }[]; // όσα εμφανίζονται στον μήνα
   shade: ('we' | 'hol' | '')[]; // ανά μέρα: ΣΚ, αργία (νικά το ΣΚ) ή τίποτα
 }
-export function planSheet(s: AppState, ym: string, filter = 'all'): PlanSheet {
+export function planSheet(s: AppState, ym: string, filter = 'all', today: ISODate = ym + '-01'): PlanSheet {
   const index = monthIndex(s, ym);
   const year = +ym.slice(0, 4);
   const rows = planRows(s, index, filter).map((c) => {
@@ -373,7 +373,7 @@ export function planSheet(s: AppState, ym: string, filter = 'all'): PlanSheet {
       rank: upper(rankTxt(c)),
       name: upper([c.last, c.first].filter(Boolean).join(' ')),
       cells,
-      left: upper(leaveLeftText(s, c.id, year, ym + '-01').text),
+      left: upper(leaveLeftText(s, c.id, year, today).text), // the real today: as on his card
     };
   });
   // υπόμνημα: όσα εμφανίζονται στον μήνα, με σειρά ΚΑ, ΑΜΔ, άλλες άδειες, απαλλαγή, υπόλοιπα

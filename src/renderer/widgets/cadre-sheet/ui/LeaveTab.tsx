@@ -8,6 +8,7 @@
 import { useMemo, useState } from 'react';
 import { apalDue, dueCell, type ApalDue } from '../../../../core/cadre/apalDue';
 import { readyLeaveTiles } from '../../../../core/cadre/leaveTiles';
+import { cadreHome } from '../../../../core/cadre/officeOf';
 import type { ApalRow, QuotaBal } from '../../../../core/cadre/balance';
 import { APAL, apalCard, apalLedger, daysTxt, leaveCfgOf, quotaBalances } from '../../../../shared/cadreBalance';
 import { dm } from '../../../../shared/dates';
@@ -93,7 +94,8 @@ function GrantList({
 }) {
   const { state, run, undoMark } = useStore();
   const toast = useToast();
-  const cfg = leaveCfgOf(state.settings);
+  // in a total: the quota names of his own office
+  const cfg = leaveCfgOf(cadreHome(state, grants[0]?.cid ?? '').settings);
   const qname = (id: string) => cfg.quotas.find((q) => q.id === id)?.name || id;
   const del = async (g: CadreGrant) => {
     if (await run({ t: 'deleteCadreGrant', id: g.id }, false)) toast({ text: 'Διαγράφηκε', actions: [undoMark()] });
@@ -229,15 +231,17 @@ function ApalLedger({
   ask,
 }: Pick<LeaveTabProps, 'c' | 'year' | 'onApal'> & { ask: (a: GrantAsk) => void }) {
   const { state, today } = useStore();
-  const cfg = leaveCfgOf(state.settings);
+  // in a total: the rules and holidays of his own office, as on its own screen
+  const own = cadreHome(state, c.id).settings;
+  const cfg = leaveCfgOf(own);
   const ledger = useMemo(
     () => apalLedger(state, c, today),
     [state.cadreDuties, state.guards, state.dutyLog, state.cadreAbs, state.cadreGrants, state.settings, state.cadreList, c, today],
   );
   const card = useMemo(() => apalCard(ledger, year, cfg.apalExpire), [ledger, year, cfg.apalExpire]);
   const due = useMemo(
-    () => (cfg.apalDue === false ? null : apalDue(ledger, state.settings, cfg.apalExpire, today)),
-    [ledger, state.settings, cfg.apalDue, cfg.apalExpire, today],
+    () => (cfg.apalDue === false ? null : apalDue(ledger, own, cfg.apalExpire, today)),
+    [ledger, own, cfg.apalDue, cfg.apalExpire, today],
   );
   const grantOf = (id?: string) => (state.cadreGrants || []).find((g) => g.id === id);
   const start = (state.cadreGrants || []).find((g) => g.cid === c.id && g.quota === APAL && g.year === year);

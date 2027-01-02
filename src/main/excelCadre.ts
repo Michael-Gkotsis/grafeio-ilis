@@ -133,7 +133,7 @@ function planColumns(ws: ExcelJS.Worksheet, sh: PlanSheetData, { colWidth }: Pla
 // της κατάστασης, γκρι ΣΚ και αργίες, υπόμνημα από κάτω. Τα δεδομένα βγαίνουν από το shared/cadrePlan.ts (ίδια με την οθόνη)
 export async function cadrePlanBook(s: AppState, ym: string, d: ISODate, filter = 'all'): Promise<Made> {
   const wb = newBook(d);
-  const sh = planSheet(s, ym, filter);
+  const sh = planSheet(s, ym, filter, d);
   const look = lookOf(s);
   const ws = wb.addWorksheet(sh.name, {
     pageSetup: {
