@@ -48,8 +48,8 @@ export function countTone(filter: WeaponFilter, n: number): 'zero' | 'warn' | 'b
 
 /** Is `p` a row of the «Εκτός» filter: his weapon is out, or one of his second weapons is. */
 export function outRow(p: Person, info: WeaponInfo, seconds: Map<number, Asset[]>): boolean {
-  if (!p.active) return false;
-  return weaponOutOf(info, p) || (seconds.get(p.id) || []).some((a) => secondShown('out', p, a, info));
+  if (weaponOutOf(info, p)) return true; // also a man who left while his weapon was out
+  return p.active && (seconds.get(p.id) || []).some((a) => secondShown('out', p, a, info));
 }
 
 /** The name of an exit reason in a chip («Απόντα» for the duties outside the camp). */

@@ -31,7 +31,7 @@ const pickFilter = (s: WeaponsApi, k: WeaponFilter) =>
 
 /** The reasons of «Εκτός»: a click shows only those who left for it. */
 export function ReasonLine({ s }: { s: WeaponsApi }) {
-  const { reasons, date, today, reasonF, nav, filter, state, cadreOut } = s;
+  const { reasons, date, today, reasonF, nav, filter, state, cadreOut, goneN } = s;
   if (!reasons.length || (filter !== 'out' && !reasonF)) return null;
   const guard = dutyShows(state.settings).guard;
   return (
@@ -61,6 +61,11 @@ export function ReasonLine({ s }: { s: WeaponsApi }) {
       {filter === 'out' && cadreOut > 0 && (
         <Button variant="link" size="sm" onClick={() => s.nav.set({ wtab: 'moves' })}>
           + {cadreOut} {cadreOut === 1 ? 'όπλο στελέχους' : 'όπλα στελεχών'} στις «Κινήσεις»
+        </Button>
+      )}
+      {filter === 'out' && goneN > 0 && (
+        <Button variant="link" size="sm" onClick={() => s.nav.set({ wtab: 'moves' })}>
+          + {goneN} {goneN === 1 ? 'όπλο διαγραμμένου' : 'όπλα διαγραμμένων'} στις «Κινήσεις»
         </Button>
       )}
     </div>

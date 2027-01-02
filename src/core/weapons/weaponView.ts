@@ -23,7 +23,7 @@ import type { UserLists } from '../model/lists';
 import { statusesOn } from '../duty/statuses';
 import { normGreek, norm, translit } from '../lib/text';
 import { posKey, rackKey, weaponKey } from './weaponKeys';
-import { AUTO_KEY, weaponsOut, weaponInfo, type WeaponInfo } from './weaponInfo';
+import { AUTO_KEY, goneOut, weaponsOut, weaponInfo, type WeaponInfo } from './weaponInfo';
 import { armMap, dutyMove, isAuto, movesOn } from './weaponSheets';
 
 // ---------- Moves: «Εκτός τώρα» ----------
@@ -203,12 +203,14 @@ export function stayOutByDuty(
  */
 export const outCountOn = (
   s: Pick<AppState, 'people' | 'settings'> &
-    Partial<Pick<AppState, 'guards' | 'dutyLog' | 'weaponLog' | 'rules' | 'dutyFix' | 'cadreList'>>,
+    Partial<Pick<AppState, 'guards' | 'dutyLog' | 'weaponLog' | 'rules' | 'dutyFix' | 'cadreList' | 'gone'>>,
   d: ISODate,
   hm?: string,
 ) =>
-  weaponsOut([...s.people, ...(s.cadreList ? [...armMap(s).values()].filter((p) => p.cid) : [])], weaponInfo(s, d, hm))
-    .length;
+  weaponsOut(
+    [...s.people, ...goneOut(s), ...(s.cadreList ? [...armMap(s).values()].filter((p) => p.cid) : [])],
+    weaponInfo(s, d, hm),
+  ).length;
 
 /**
  * The header of the Οπλισμός: «7» or, with a duty outside the camp, «9, εκ των οποίων 2 απόντα» (the absent count in

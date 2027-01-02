@@ -25,7 +25,15 @@ import { siOf } from '../people/si';
 import { byRoomName } from '../people/rosterLists';
 import { upper } from '../lib/text';
 import { normPos, normRack, normWeapon, weaponKey } from './weaponKeys';
-import { WEAPON_FILTERS, inOutText, weaponInfo, weaponMatch, type WeaponFilter, type WeaponInfo } from './weaponInfo';
+import {
+  goneOut,
+  WEAPON_FILTERS,
+  inOutText,
+  weaponInfo,
+  weaponMatch,
+  type WeaponFilter,
+  type WeaponInfo,
+} from './weaponInfo';
 import { secondShown, secondText, secondWeapons, weaponMatchX } from './secondWeapons';
 
 /** The columns of the sheets of the Excel «Οπλισμός». */
@@ -124,7 +132,7 @@ function lineMaker(s: AppState, info: WeaponInfo): LineOf {
  */
 export function weaponSheets(s: AppState, d: ISODate): WeaponSheet[] {
   const info = weaponInfo(s, d);
-  const people = [...s.people].sort(byRoomName);
+  const people = [...s.people, ...goneOut(s)].sort(byRoomName);
   // «ΑΠΟΝΤΑ» gets a sheet only when somebody is away (the old workbooks keep their sheets).
   const sec = secondWeapons(s);
   const filters = WEAPON_FILTERS.filter(([f]) => f !== 'away' || people.some((p) => weaponMatchX(f, p, info, sec)));
@@ -187,8 +195,8 @@ export const isAuto = (m: WeaponMove): m is DutyMove => (m as DutyMove).auto ===
  * The people who can have a weapon on an armed duty: soldiers and cadre in a post.
  * @decision Michael 26/10: cadre members in a post can have a weapon.
  */
-export const armMap = (s: { people: Person[]; cadreList?: Cadre[] }) =>
-  seatMap({ people: s.people, cadreList: s.cadreList || [] });
+export const armMap = (s: { people: Person[]; cadreList?: Cadre[]; gone?: Person[] }) =>
+  seatMap({ people: s.people, cadreList: s.cadreList || [], gone: s.gone });
 /** The move that an armed-duty row stands for (hours of the number, the reason of the entry, the correction). */
 export function dutyMove(s: Pick<AppState, 'people' | 'settings'> & { cadreList?: Cadre[] }, r: ArmRow): DutyMove {
   const pm = armMap(s);

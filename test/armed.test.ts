@@ -310,11 +310,11 @@ describe('Ένοπλες υπηρεσίες: μετρητές και λόγοι'
     s = run(s, { t: 'weaponOut', pids: [6], reason: 'ΕΚΠ', day: D, time: '07:00' }).state;          // εκτός δύναμης με όπλο έξω
     const info = weaponInfo(s, D, '18:30');
     const people = outPeople(s.people, info).map(p => p.id);
-    expect(people).toEqual([1, 2, 3, 4]);
+    expect(people).toEqual([1, 2, 3, 4, 6]); // the weapon of the man who left is still out
     expect(s.people.filter(p => weaponMatch('out', p, info)).map(p => p.id)).toEqual(people);
-    expect(new Set([...info.moves.keys(), ...info.out.keys()].filter(id => s.people.find(p => p.id === id)!.active))).toEqual(new Set(people));
+    expect(new Set([...info.moves.keys(), ...info.out.keys()].filter(id => s.people.find(p => p.id === id)!.active || info.moves.has(id)))).toEqual(new Set(people));
     // λόγοι: ο 1 μετρά μία φορά, με τον χειροκίνητο λόγο
-    expect(outReasons(s.people, info)).toEqual([['ΒΟΛΗ', 3], [AUTO_KEY, 1]]);
+    expect(outReasons(s.people, info)).toEqual([['ΒΟΛΗ', 3], ['ΕΚΠ', 1], [AUTO_KEY, 1]]);
   });
   it('πριν ή μετά το νούμερο δεν είναι εκτός και δεν μπαίνει στους λόγους', () => {
     const s = base({ sk3a: 1 });

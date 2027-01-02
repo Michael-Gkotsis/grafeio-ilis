@@ -19,7 +19,7 @@ import { collator } from '../../../../shared/text';
 import {
   WEAPON_FILTERS,
   bySeat,
-  isOut,
+  isHeldOut,
   noSeat,
   normPos,
   normRack,
@@ -217,7 +217,7 @@ export function weaponRows(q: WeaponRowsQuery): Person[] {
           place(p) &&
           (filter === 'out' ? outRow(p, info, seconds) : weaponMatchX(filter, p, info, seconds)) &&
           (personMatch(p, dq, q.settings) || !!q.extra?.has(p.id)) &&
-          (!reasonF || (p.active && isOut(info, p.id) && outReasonOf(info, p.id) === reasonF)),
+          (!reasonF || (isHeldOut(info, p) && outReasonOf(info, p.id) === reasonF)),
       );
   const cmp = rowSorter(sort);
   return r.sort(

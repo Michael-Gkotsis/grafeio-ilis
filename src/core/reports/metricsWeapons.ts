@@ -11,7 +11,7 @@ import { soldierOn } from '../people/strengthDay';
 import { norm } from '../lib/text';
 import type { UserLists, WeaponFilter } from '../model/lists';
 import { listOf } from '../people/ranks';
-import { AUTO_KEY, AWAY_KEY, isOut, outPeople, outReasonOf, weaponMatch } from '../weapons/weaponInfo';
+import { AUTO_KEY, AWAY_KEY, goneOut, isOut, outPeople, outReasonOf, weaponMatch } from '../weapons/weaponInfo';
 import { noSeat, weaponKey } from '../weapons/weaponKeys';
 import { movesOn } from '../weapons/weaponSheets';
 import { type Metric, S, G, N } from './metricDefs';
@@ -20,7 +20,7 @@ import { type VCtx, armPpl, keys, memo, winfo } from './valueCtx';
 /** Pushes the weapon measures to `m`. */
 export function weaponMetrics(m: Metric[], lists: UserLists | undefined): void {
   const wm = (c: VCtx, f: WeaponFilter) => keys(c.s.people.filter((p) => weaponMatch(f, p, winfo(c))));
-  const outs = (c: VCtx) => memo(c, 'wout', () => outPeople(armPpl(c), winfo(c)));
+  const outs = (c: VCtx) => memo(c, 'wout', () => outPeople([...armPpl(c), ...goneOut(c.s)], winfo(c)));
   m.push(S('w.with', G.w, 'Δύναμη όπλων (σε δύναμη, με αριθμό όπλου)', (c) => wm(c, 'with')));
   for (const t of listOf(lists, 'weaponTypes'))
     m.push(
