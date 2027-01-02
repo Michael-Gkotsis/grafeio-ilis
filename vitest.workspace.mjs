@@ -71,7 +71,7 @@ const ISOLATE_IF = [
   /process\.env(\.\w+|\[[^\]]+\])\s*(=(?!=)|\?\?=|\|\|=)|delete process\.env/,
   /\b(globalThis|global|window|self)(\s+as\s[^)]+\))?(\.\w+|\[[^\]]+\])\s*=(?!=)|Object\.defineProperty\((globalThis|global|window)/,
   /\b(loadWorld|makeWorld|applyAmbient)\b/,
-  /\b(setClock|clockOf|setUnitKind|noteNamesakes|setRankNamesOn|setSample|setImageDir|setBookReader|setStore|setWin|setFormsDirty|setFormsHold|setRepDirty|setAutoBusy|setAutoTimer|setSeenUntil|setSessionStart|setEssoBusy|setUpd|resetXlsCacheState|resetPrefetch)\b/,
+  /\b(setClock|clockOf|setUnitKind|noteNamesakes|setRankNamesOn|setSample|setImageDir|setBookReader|setStore|setWin|setFormsDirty|setFormsHold|setRepDirty|setAutoBusy|setAutoTimer|setSeenUntil|setSessionStart|setEssoBusy|setUpd|resetXlsCacheState|resetPrefetch|useWorker)\b/,
   /from '\.\/(outs-gen|duty-sim|sweep-2026-11-24-fill|[\w-]+-sim)'/,
 ];
 // Every test file whose text matches ISOLATE_IF (slow, perf and screens files are excluded from both fast projects).

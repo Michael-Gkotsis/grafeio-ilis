@@ -131,6 +131,8 @@ describe('the host table', () => {
     mapTry: true,
     writeGroup: true,
     dutyCheck: true,
+    ownBook: true,
+    analysisBook: true,
     mirrorState: true,
     applyChanges: true,
     orderTry: true,

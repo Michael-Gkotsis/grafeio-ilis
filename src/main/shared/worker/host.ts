@@ -35,12 +35,14 @@ import { buildTemplate, fillReport, placeSheets, previewReport, previewTemplate 
 import type { AppState } from '../../../shared/domain';
 import { xlLook } from '../../../shared/xlLook';
 import { forBuild, withBuilt } from '../../../shared/reports';
+import { ownBook } from '../../ownBook';
 import { toWireError } from './errors';
 import type { WireArgs, WorkerName, WorkerReply, WorkerRequest, WorkerResult } from './protocol';
 import { buf } from './wire';
 
 let state: AppState;
 const nodeRequire: NodeRequire = require;
+const excel = (): typeof import('../../excel') => nodeRequire(path.join(__dirname, 'excel.js'));
 
 // opening a copy (`Store.load`) sets the clock and unit kind the rules read; the worker's own state gets them back
 const keepAmbient = async <T>(job: Promise<T>): Promise<T> => {
@@ -96,8 +98,9 @@ export const FNS: { [K in WorkerName]: (...args: WireArgs<K>) => Promise<WorkerR
   mapTry: async (file, req) => mapTry(await xlsxBuffer(file), state, req),
   writeGroup: (jobs, today, opts) => writeGroupMonths(jobs, state, today, opts),
   // ExcelJS (heavy): loaded only when needed, as in the main process
-  dutyCheck: (ym) =>
-    (nodeRequire(path.join(__dirname, 'excel.js')) as typeof import('../../excel')).dutyCheck(state, ym),
+  dutyCheck: (ym) => excel().dutyCheck(state, ym),
+  ownBook: (what, date, arg) => ownBook(excel(), state, what, date, arg),
+  analysisBook: (title, parts, date) => excel().analysisBook(title, parts, date, state),
   // office levels: copies of the offices below are read, never written
   mirrorState: (dir, wasm, id) => keepAmbient(loadMirror(dir, wasm, id)),
   journalPeek: (wasm, file, ack, withMark) => peekJournal(wasm, file, ack, withMark),
