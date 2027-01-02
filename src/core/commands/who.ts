@@ -8,17 +8,18 @@
 // Covering tests: test/weapons.test.ts.
 import { shortName } from '../model/person';
 import type { AppState } from '../model/state';
-import { personMap } from '../duty/indexes';
+import { seatMap } from '../duty/indexes';
 
-/** One short name, or «N άτομα», for the history text. */
+/** One short name (a soldier, a cadre member with a seat or weapon, or a deleted man), or «N άτομα», for the history text. */
 export const who = (s: AppState, pids: number[]) => {
-  const pm = personMap(s.people);
-  return pids.length === 1 ? shortName(pm.get(pids[0])!) : pids.length + ' άτομα';
+  if (pids.length !== 1) return pids.length + ' άτομα';
+  const p = seatMap(s).get(pids[0]);
+  return p ? shortName(p) : '1 άτομο';
 };
 /** Group weapon moves: «10 άτομα (Α, Β… και 4 ακόμα)», so that the History shows who they were (Michael, 24/10). */
 export const whoNames = (s: AppState, pids: number[]) => {
   if (pids.length === 1) return who(s, pids);
-  const pm = personMap(s.people);
+  const pm = seatMap(s);
   const ns = pids
     .map((id) => pm.get(id))
     .filter(Boolean)
