@@ -4,7 +4,7 @@
 // Owner layer: renderer/shared/ui. Why: a calendar has 31 cells for each of its hundreds of rows; an Atom cannot draw
 //   them at once.
 // Covering test: test/use-parts.test.ts, test/office-row-calendar.test.ts.
-import { useState, type UIEvent } from 'react';
+import { useEffect, useRef, useState, type UIEvent } from 'react';
 
 // with no window (the tests that draw to text) a usual screen
 const winPx = () => (typeof window === 'undefined' ? 800 : window.innerHeight);
@@ -26,8 +26,17 @@ export function useParts(total: number, step?: number, need = 0, rowPx = 0) {
   const [n, setN] = useState(() => (step && rowPx ? partsTo(0, winPx(), rowPx, step) : (step ?? 0)));
   // why during render: a row that is asked for must be in the page in the same commit
   if (step && need > n) setN(need + step);
+  const top = useRef(0);
+  useEffect(() => {
+    if (!step || !rowPx) return;
+    // a bigger window (or smaller letters) shows more rows with no scroll
+    const grow = () => setN((was) => Math.max(was, partsTo(top.current + winPx(), winPx(), rowPx, step)));
+    window.addEventListener('resize', grow);
+    return () => window.removeEventListener('resize', grow);
+  }, [step, rowPx]);
   const onScroll = (e: UIEvent<HTMLElement>) => {
     const box = e.currentTarget;
+    top.current = box.scrollTop;
     if (!step || n >= total) return;
     const end = box.scrollTop + box.clientHeight;
     if (rowPx) setN((was) => Math.max(was, partsTo(end, winPx(), rowPx, step)));

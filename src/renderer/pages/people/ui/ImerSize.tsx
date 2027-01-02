@@ -19,7 +19,10 @@ export function ImerSize({ groups, tot }: { groups: ImerPart[]; tot: ReactNode }
         <td className="imer__n" />
         <td>{stack(people.map((p) => p.rank))}</td>
         <td>{stack(people.map((p) => p.spec || ''))}</td>
-        <th className="imer__l">{stack(people.map((p) => p.last))}</th>
+        {/* scope: the surnames are bold only with it (legacy.css), and bold letters are wider */}
+        <th scope="row" className="imer__l">
+          {stack(people.map((p) => p.last))}
+        </th>
         <td className="imer__l">{stack(people.map((p) => p.first))}</td>
         {(groups[0]?.cells[0] || []).map((_, k) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: one column for each day, the place is the identity

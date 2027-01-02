@@ -367,12 +367,15 @@ export const imerTone = (c: ImerCell): string =>
           ? 'free'
           : '';
 
-/** The few longest different texts of a column: with them in the page the column is as wide as with all texts. */
+/**
+ * The longest different texts of a column: with them in the page the column is as wide as with all texts. Twenty, not one:
+ * the longest text is not always the widest («ΙΛΙΑΔΗΣ» and «ΜΩΜΟΣ»).
+ */
 export const fitTexts = (texts: string[]): string[] =>
   [...new Set(texts)]
     .filter(Boolean)
     .sort((a, b) => b.length - a.length)
-    .slice(0, 6);
+    .slice(0, 20);
 
 /** The code the app itself would put in a cell (without the hand-written one), for the cell dialog. */
 export const autoCode = (s: AppState, p: Person, d: ISODate): string => autoCell(s, p, d)?.code || '';

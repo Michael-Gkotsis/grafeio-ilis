@@ -8,7 +8,7 @@ import { ImerSize } from '../src/renderer/pages/people/ui/ImerSize';
 describe('the column widths of «Ημερολόγιο κωλυομένων»', () => {
   it('takes the longest different texts, without the empty ones', () => {
     expect(fitTexts(['ΣΤΡ', '', 'ΔΝΕΑΣ', 'ΣΤΡ', 'ΥΔΝΕΑΣ'])).toEqual(['ΥΔΝΕΑΣ', 'ΔΝΕΑΣ', 'ΣΤΡ']);
-    expect(fitTexts('abcdefghijk'.split('').map((c, i) => c.repeat(i + 1)))).toHaveLength(6);
+    expect(fitTexts(Array.from({ length: 30 }, (_, i) => 'Α'.repeat(i + 1)))).toHaveLength(20);
   });
   it('has one hidden cell for each column, with the texts of every block', () => {
     const man = (last: string) => ({ rank: 'ΣΤΡ', spec: '', last, first: 'ΑΝΝΑ' });
@@ -19,7 +19,8 @@ describe('the column widths of «Ημερολόγιο κωλυομένων»', (
     const html = renderToStaticMarkup(createElement('table', null, createElement(ImerSize, { groups, tot: null })));
     expect(html).toContain('<tbody class="imer__size" aria-hidden="true">');
     expect(html.match(/<t[dh][ >]/g)).toHaveLength(7);
-    expect(html).toContain('<div>ΠΑΠΑΔΟΠΟΥΛΟΣ</div><div>ΝΙΚΑΣ</div>');
+    // like a real row: the surname is bold only as a row heading
+    expect(html).toContain('<th scope="row" class="imer__l"><div>ΠΑΠΑΔΟΠΟΥΛΟΣ</div><div>ΝΙΚΑΣ</div></th>');
     expect(html).toContain('<div>ΝΟΣ</div><div>Υ</div>');
   });
 });
