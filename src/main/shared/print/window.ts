@@ -87,6 +87,14 @@ export interface PreviewInit {
 }
 
 /**
+ * Two rules keep a large paper fast, and only on the screen: a page far from the window is not laid out until it comes
+ * near (`content-visibility`), and no table is laid out before the script set the zoom of `#pages` (its `style`); else
+ * the browser lays out every table at full size first, then once more at the real zoom. What prints is a copy in
+ * `#out`, which neither rule touches.
+ */
+const FAST_VIEW = '#view .pg{content-visibility:auto}#pages:not([style]) .ar{display:none}';
+
+/**
  * The preview page: on the left the pages as they will print, on the right the settings (pages, sides, orientation...).
  */
 export function previewHtml(doc: PrintDoc, file: string, init: PreviewInit = {}): string {
@@ -121,7 +129,7 @@ section h2{margin:0;color:#e9ecdf;font-size:13px;font-weight:600}
 .empty{color:#fff;text-align:center}
 body.busy #pages{opacity:.55;transition:opacity .15s}
 .pg{position:relative;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.45);overflow:hidden;flex:none}
-.ar{position:absolute;transform-origin:0 0}
+.ar{position:absolute;transform-origin:0 0}${FAST_VIEW}
 #view tr[data-r]{cursor:pointer}#view tr[data-r]:hover td{background-color:#fff6c9!important}
 table{border-collapse:collapse;table-layout:fixed;color:#000}
 td{padding:0;overflow:visible;vertical-align:bottom;font:11pt Calibri,Carlito,Arial,sans-serif}

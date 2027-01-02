@@ -20,4 +20,14 @@ describe('εκτύπωση: ασφάλεια της προεπισκόπησης
     const script = /<script>([\s\S]*?)<\/script>/.exec(html)![1];
     expect(csp).toContain("'sha256-" + crypto.createHash('sha256').update(script).digest('base64') + "'");
   });
+  it('speed rules of the window touch only the pages on the screen, never the copy that prints (#out)', async () => {
+    const wb = await Workbook.blank('Φ');
+    (await wb.sheet('Φ')).set('A1', 'ΚΕΙΜΕΝΟ');
+    const html = previewHtml(await renderBook(await wb.save(), { file: 'a.xlsx' }), 'a.xlsx');
+    expect(html).toContain('#view .pg{content-visibility:auto}#pages:not([style]) .ar{display:none}');
+    expect(html.match(/content-visibility/g)).toHaveLength(1);
+    // the script gives `#pages` its zoom at the first draw: this is what shows the tables
+    expect(html).toContain('<div id="pages">');
+    expect(/<script>([\s\S]*?)<\/script>/.exec(html)![1]).toMatch(/style\.setProperty\("zoom"/);
+  });
 });
