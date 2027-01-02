@@ -74,7 +74,9 @@ describe('every seat of the service on the day', () => {
       rows: [
         ['ΕΛΕΓΧΟΣ ΥΠΗΡΕΣΙΩΝ ΟΚΤΩΒΡΙΟΥ 2026'],
         ['Α/Α', 'ΒΘΜ', 'Ο-Σ', 'ΕΠΩΝΥΜΟ', 'ΟΝΟΜΑ', 'ΘΑΛΑΜΟΣ', ...days],
-        ...s.people.slice(0, 8).map((p, i) => [i + 1, p.rank, p.spec, p.last, p.first, p.room, ...days.map(() => null)]),
+        ...s.people
+          .slice(0, 8)
+          .map((p, i) => [i + 1, p.rank, p.spec, p.last, p.first, p.room, ...days.map(() => null)]),
       ],
     };
     const x = bestFor('duties', [sheet])!;
