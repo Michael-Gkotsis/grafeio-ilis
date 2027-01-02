@@ -78,10 +78,12 @@ export interface NoRowProps {
   both?: { label: string; onPut: (p: Person, why: string) => void };
   /** L4.3: the name of the office below this man comes from. */
   office?: string;
+  /** His wish of the day and a pair this seat would break. */
+  marks?: string[];
 }
 
 /** A person who cannot take the seat: the reason in words, and a button that asks again before it goes on. */
-export function NoRow({ p, why, label, state, onPut, meta, both, office }: NoRowProps) {
+export function NoRow({ p, why, label, state, onPut, meta, both, office, marks }: NoRowProps) {
   return (
     <li className="seat-pick__row is-no">
       <span className="seat-pick__who">
@@ -96,6 +98,11 @@ export function NoRow({ p, why, label, state, onPut, meta, both, office }: NoRow
             .join(' · ') || ' '}
         </small>
         <span className="seat-pick__why">{why}</span>
+        {marks?.map((m) => (
+          <span key={m} className="seat-pick__why">
+            {m}
+          </span>
+        ))}
       </span>
       <span className="seat-pick__acts">
         <Button variant="outline" onClick={() => onPut(p, why)}>

@@ -957,6 +957,9 @@ const dutyBlocks = {
     // PR 2.4: the line «Μόνο από θαλάμους…» of the choice view, and its rooms window
     await S.dialog('guard: month fill (rooms)', async () => { await S.click(/Συμπλήρωση μήνα…|Συμπλήρωσε τον μήνα…/); await S.click('Μόνο από θαλάμους…'); });
     await S.dialog('guard: month fill (own range)', async () => { await S.click(/Συμπλήρωση μήνα…|Συμπλήρωσε τον μήνα…/); await S.clickOn('.ui-dialog .month-fill__opt', 2); });
+    // improvements 13, 14: the windows of the wishes
+    await S.dialog('guard: wishes', () => S.click(/^Επιθυμίες…/));
+    await S.dialog('guard: not together', () => S.click(/^Όχι μαζί…/));
     // PB.3a: «Οδηγός υπηρεσιών…» (full window): stage 1 «Σετ» (new set typed), stage 2 «Υπηρεσίες» with one service, stage 3 «Έντυπο και έλεγχος»
     const WIZ = /Οδηγός υπηρεσιών…/;
     await S.dialog('guard: services wizard (Σετ)', () => S.click(WIZ));

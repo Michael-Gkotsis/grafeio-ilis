@@ -93,6 +93,11 @@ export interface BlockDef {
   armed: boolean;
   posts: PostDef[];
   custom?: boolean;
+  /**
+   * How heavy one duty of this service is, 0,5 to 5 in halves; missing = 1. Read only for the ORDER, and only with
+   * `Rules.weigh`; soldiers' services. @decision Michael 01/01/2027
+   */
+  weight?: number;
   hidden?: boolean;
   // gone (Michael 1/12): a deleted duty = the day it was deleted. It is always hidden too (inactive, no keep): every
   // existing filter keeps it out of the posts, the auto-fill, the form and the choices, while it stays in the data: past

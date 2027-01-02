@@ -11,10 +11,9 @@ import { ownRows } from '../../../core/org/ownLine';
 import type { Api } from '../../../shared/api';
 import type { AppState } from '../../../shared/domain';
 import { addDays, nowHM, today } from '../../../shared/dates';
-import { commonParts, type CommonPayload } from '../../../core/org/common';
-import { withCommonLeft, withCommonSent } from '../../../core/org/commonDiff';
-import { mockDiffs } from './orgMockDiff';
 import { mockRooms } from './roomPlansMock';
+import { withCommonLeft } from '../../../core/org/commonDiff';
+import { mockDiffs, mockSent } from './orgMockDiff';
 
 const NO_FILES = { ok: false as const, error: 'Στη δοκιμή στον browser δεν διαβάζονται ούτε γράφονται αρχεία.' };
 const co = (n: number, late: number): ChildOffice => ({
@@ -200,7 +199,7 @@ export const orgMock: Pick<
   orgOrder: async (childId, cmd) => {
     if (!org.children.some((c) => c.id === childId))
       return { ok: false, error: 'Αυτό το γραφείο δεν είναι κάτω από εσένα.' };
-    if (cmd.t === 'takeCommon') org = withCommonSent(org, childId, commonParts(cmd as CommonPayload), 'mock-order');
+    org = mockSent(org, childId, cmd);
     return { ok: true, text: 'Δοκιμή' };
   },
   orgAnswer: async (childId, place) => {

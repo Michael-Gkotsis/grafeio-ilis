@@ -55,7 +55,7 @@ export function ExchangeScreen() {
   const [ordersOf, setOrdersOf] = useState<string | null>(null);
   const [formOf, setFormOf] = useState<string | null>(null);
   const desk = useDesks(org, setOrg);
-  const diffs = useCommonDiff(org, state.settings, state.rules);
+  const diffs = useCommonDiff(org, state.settings, state.rules, state.ownFields);
   const [diffOf, setDiffOf] = useState<string | null>(null);
   const [only, setOnly] = useState<{ id: string; parts: CommonPart[] } | undefined>();
   const round = useRoundState(!!org?.folder, org);

@@ -7,7 +7,8 @@
 import { dm, dow } from '../../../../shared/dates';
 import { KIND_NAME } from '../../../../shared/domain';
 import { holName } from '../../../../shared/rules';
-import { Badge } from '../../../shared/ui';
+import { Writable } from '../../../shared/model';
+import { Badge, Button } from '../../../shared/ui';
 import { OnceToggle } from '../../../features/duty-once';
 import { onceKeyOfPid } from '../../../../core/duty/dutyOnce';
 import type { PersonSheetModel } from '../model/usePersonSheet';
@@ -35,6 +36,20 @@ export function dutyTab(m: PersonSheetModel, view: PersonSheetView, pid: number)
           )}
         </dd>
       </dl>
+      {view.wishes.length > 0 && (
+        <ul className="hist">
+          {view.wishes.map((w) => (
+            <li key={w.id}>
+              {w.line}
+              <Writable>
+                <Button variant="link" onClick={() => m.nav.go('guard', { gwin: w.win })}>
+                  Άλλαξε…
+                </Button>
+              </Writable>
+            </li>
+          ))}
+        </ul>
+      )}
       <section>
         <h3 style={{ fontSize: '15px', marginBottom: '8px' }}>
           Ημερολόγιο υπηρεσιών{' '}

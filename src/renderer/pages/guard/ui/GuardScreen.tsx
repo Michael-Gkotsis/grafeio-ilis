@@ -32,6 +32,7 @@ import { SpreadLine } from './PoolParts';
 import { GuardTabCtx, poolTab } from '../model/guardTab';
 import { guardHeader } from './GuardHeader';
 import { guardMore } from './GuardMore';
+import { ApartDialog, WishDialog } from '../../../features/duty-wishes';
 import { guardLeft } from './GuardLeft';
 import { guardSide } from './GuardSide';
 import { openNewAvgRule } from '../model/ruleLink';
@@ -169,6 +170,8 @@ function GuardBody() {
         {fixedOpen && <FixedDialog block={fixedOpen} onClose={() => setFixedOpen(false)} />}
         {addOpen && <AddBlockDialog onClose={() => setAddOpen(false)} />}
         <SvcWizardSlot />
+        {G.nav.params.gwin === 'wishes' && <WishDialog onClose={() => G.nav.set({ gwin: undefined })} />}
+        {G.nav.params.gwin === 'apart' && <ApartDialog onClose={() => G.nav.set({ gwin: undefined })} />}
       </OwnStore>
       {G.monthOpen && (
         <MonthFillDialog

@@ -16,6 +16,7 @@ import { WEEK, shortName, type Person, type Skip } from '../../model/person';
 import { CAP_ACC, type DutyKind } from '../../model/duty';
 import type { AppState } from '../../model/state';
 import { NONE_KEY, skipTxt, capCell, capCols } from '../../duty/whoDoes';
+import { withWeights } from '../../duty/dutyWeight';
 import { ARM_MAX } from '../../weapons/armed';
 import type { CommandOf, Result, Ctx, SeatMap } from '../types';
 
@@ -63,7 +64,15 @@ export function handleSetRules(s: AppState, c: CommandOf<'setRules'>): Result {
     if (rules.newAvg) rules.newAvg = true;
     else delete rules.newAvg;
   }
-  return { state: { ...s, rules }, text: 'Άλλαξαν οι κανόνες υπηρεσιών: ' + c.text, files: [] };
+  if (rules.weigh != null) {
+    if (rules.weigh) rules.weigh = true;
+    else delete rules.weigh;
+  }
+  const head = 'Άλλαξαν οι κανόνες υπηρεσιών: ' + c.text;
+  const w = c.weights && withWeights(s.settings, c.weights);
+  if (!w?.words) return { state: { ...s, rules }, text: head, files: [] };
+  const text = head + (c.text ? ' · ' : '') + 'Βάρος: ' + w.words;
+  return { state: { ...s, rules, settings: w.settings }, text, files: [] };
 }
 /** Handler of the command `setCap`. */
 export function handleSetCap(s: AppState, c: CommandOf<'setCap'>, _ctx: Ctx, pm: SeatMap): Result {

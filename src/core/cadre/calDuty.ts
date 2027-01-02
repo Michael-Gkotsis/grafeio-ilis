@@ -23,6 +23,7 @@ import { dutyBlock, lastResort, statusWarn } from '../duty/leaveHours';
 import { postBy, postsOn } from '../duty/posts';
 import { stayPos } from '../duty/stay';
 import { strictOnly } from '../duty/unarmed';
+import { seatWishWarns } from '../duty/wishes';
 import { secondDuty } from '../duty/twoPerDay';
 import { capBlock } from '../duty/whoDoes';
 import { noWeaponWarn } from '../duty/weaponWarn';
@@ -77,7 +78,8 @@ function seatChoice(base: AppState, g: Record<string, number>, date: ISODate, pi
         lastResort(base.statuses, date, pid, x, lists) ||
           strictOnly(base, date, pid, x) ||
           statusWarn(base, date, pid) ||
-          secondDuty(base, date, pid, x.k),
+          secondDuty(base, date, pid, x.k) ||
+          seatWishWarns(base, date, pid, x, g).join(' · '),
       ) || '';
   return { post: x, holder, state: why ? 'warn' : 'ok', why, note, stayLeft };
 }
@@ -153,7 +155,8 @@ export function daysPlan(s: AppState, pid: number, k: string, dates: ISODate[], 
         lastResort(w.statuses, date, pid, post, w.settings.lists) ||
           strictOnly(w, date, pid, post) ||
           statusWarn(w, date, pid) ||
-          secondDuty(w, date, pid, k),
+          secondDuty(w, date, pid, k) ||
+          seatWishWarns(w, date, pid, post).join(' · '),
       ) || '';
     const out = why ? row('warn', why) : row('ok', '', note);
     if (on.has(date)) w = withSeat(w, date, k, pid);

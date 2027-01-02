@@ -164,6 +164,9 @@
 .ex-common__note {
   display: block;
 }
+.ex-common__sub {
+  margin-left: var(--gap-4);
+}
 
 /* «Συγκρούσεις» (L3.6): the buttons of one clash sit under its sentence */
 .ex__clash-acts {

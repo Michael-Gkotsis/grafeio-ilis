@@ -7,6 +7,7 @@
 import { dm } from '../../../../core/lib/dates';
 import { articleOf, officeWords, pendingFor, type ChildOffice, type Order, type OrgFile, type Tiered } from '../../../../core/org';
 import type { UnitKind } from '../../../../core/model/settings';
+import type { CommonPayload } from '../../../../core/org/common';
 import type { ExCell } from './cells';
 
 /** One row of the dialog «Εντολές για «…»». */
@@ -24,6 +25,15 @@ export interface OrderRow {
 const stamp = (at: string): string => dm(at.slice(0, 10)) + ' ' + at.slice(11, 16);
 const badIds = (c: ChildOffice): Map<string, string> => new Map((c.ordersBad ?? []).map((b) => [b.id, b.why]));
 
+/** An older app ignores own fields: when ONLY fields went, its refusal («nothing came») is said as what it is. */
+function badWhy(o: Order, why: string): string {
+  const { t, fields, holidays, holidaysOff, holidaysYearly, lists, rules } = o.cmd as { t: string } & CommonPayload;
+  const onlyFields = t === 'takeCommon' && !!fields && !(holidays || holidaysOff || holidaysYearly || lists || rules);
+  if (onlyFields && why === 'Δεν ήρθαν κοινές ρυθμίσεις.')
+    return 'το γραφείο έχει παλιά έκδοση της εφαρμογής και δεν παίρνει δικά μου πεδία';
+  return why;
+}
+
 /** The orders to `child`, newest first, with their state. */
 export function orderRows(orders: readonly Order[] | undefined, child: ChildOffice): OrderRow[] {
   const done = new Set(child.ordersDone ?? []);
@@ -35,8 +45,10 @@ export function orderRows(orders: readonly Order[] | undefined, child: ChildOffi
     .map(({ o }): OrderRow => {
       const row = { id: o.id, at: stamp(o.at), text: o.text, ...(o.why && { why: o.why }) };
       if (!done.has(o.id)) return { ...row, state: 'wait', stateText: 'Περιμένει' };
-      if (bad.has(o.id))
-        return { ...row, state: 'bad', stateText: 'Δεν έγινε' + (bad.get(o.id) ? ': ' + bad.get(o.id) : '') };
+      if (bad.has(o.id)) {
+        const why = badWhy(o, bad.get(o.id) ?? '');
+        return { ...row, state: 'bad', stateText: 'Δεν έγινε' + (why ? ': ' + why : '') };
+      }
       return { ...row, state: 'done', stateText: 'Έγινε' };
     });
 }

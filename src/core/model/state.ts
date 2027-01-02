@@ -8,6 +8,7 @@
 // Covering tests: test/rules.test.ts, test/requests-approve.test.ts, test/hkai.test.ts.
 import type { DeskClash } from '../org/deskClash';
 import type { PaperLogRec } from '../forms/paperLog';
+import type { Apart, Wish } from './wish';
 import type { JoinedInfo } from './joined';
 import type { ISODate } from '../lib/dates';
 import type { Proposal } from '../org/proposals';
@@ -71,6 +72,9 @@ export interface AppState {
   roomPlans?: RoomPlan[];
   // κατόψεις of the weapons room (kv «weaponPlans», core/armory/readPlans.ts); an old database has none
   weaponPlans?: WeaponPlan[];
+  // wishes for duties and «Όχι μαζί» (kv «wishes», «apart», core/duty/wishes.ts); an old database has none
+  wishes?: Wish[];
+  apart?: Apart[];
   statuses: Status[];
   guards: Guards;
   caps: Caps;

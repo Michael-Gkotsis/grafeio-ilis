@@ -23,7 +23,7 @@ export interface RulesDialogProps {
 /** The dialog. */
 export function RulesDialog({ onClose, onTab, onFixed }: RulesDialogProps) {
   const d = useRulesDialog(onClose);
-  const { tab, setTab, badT, badTxt, dirty, save } = d;
+  const { tab, setTab, badHour, badT, badTxt, dirty, save } = d;
   return (
     <Dialog
       size="lg"
@@ -50,7 +50,7 @@ export function RulesDialog({ onClose, onTab, onFixed }: RulesDialogProps) {
         items={[
           { value: 'rules', label: 'Κανόνες' },
           { value: 'order', label: 'Πώς διαλέγει η εφαρμογή' },
-          { value: 'hours', label: 'Ώρες' + (badT ? ' ⚠' : '') },
+          { value: 'hours', label: 'Ώρες' + (badHour ? ' ⚠' : '') },
         ]}
       />
       {tab === 'rules' ? rulesTab(d, onTab, onFixed) : tab === 'order' ? orderTab(d, onTab) : hoursTab(d)}

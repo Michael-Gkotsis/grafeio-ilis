@@ -10,7 +10,9 @@
 // Covering test: test/levels-office-move-ui.test.ts.
 import { addDays, type ISODate } from '../../../../core/lib/dates';
 import { cardOf } from '../../../../core/people/officeCard';
+import type { OwnField } from '../../../../core/model/ownField';
 import type { Person } from '../../../../core/model/person';
+import { carriedValues } from '../../../../core/people/ownTake';
 import type { Command } from '../../../../shared/commands';
 
 /** «Μετάθεση» = he leaves A for good; «Απόσπαση» = he serves at B for a time and stays in the strength of A. */
@@ -35,6 +37,8 @@ export interface MovePlan {
   on: ISODate;
   until?: ISODate;
   why?: string;
+  /** The own fields of the office he leaves: his values go with him. */
+  fields?: readonly OwnField[];
 }
 
 /** The id the two orders share: «Μεταξύ γραφείων» shows one line for them. */
@@ -66,11 +70,13 @@ export function moveCommands(p: Person, plan: MovePlan): { leave: Command; arriv
         },
       }
     : { t: 'leaveStrength', pids: [p.id], on: plan.on, at: MOVE_AT, why: TRANSFER_WHY, where: plan.to.name };
+  const { own } = carriedValues(plan.fields, p.id);
   const arrive: Command = {
     t: 'arriveFrom',
     person: cardOf(p),
     on: plan.on,
     fromName: plan.from.name,
+    ...(own.length ? { own } : {}),
     ...(second ? { seconded: { from: plan.from.name, ...(plan.until ? { to: plan.until } : {}) } } : {}),
   };
   return { leave, arrive };

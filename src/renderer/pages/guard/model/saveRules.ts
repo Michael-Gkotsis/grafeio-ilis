@@ -26,6 +26,8 @@ export interface SaveRulesArgs {
   ds: string;
   /** The typed week table. */
   wk: WeekDraft;
+  /** The weights of the services the user changed (first version's id → weight). */
+  weights?: Record<string, number>;
   /** Closes the dialog after a successful save. */
   onClose: () => void;
   /** The values the dialog opened with; the message names only what changed from them (P-018). */
@@ -37,7 +39,7 @@ export interface SaveRulesArgs {
  * @returns an async function that saves all three parts, closes the dialog and toasts the rules text
  */
 export const saveRules =
-  ({ run, toast, st, r, ds, wk, onClose, init }: SaveRulesArgs) =>
+  ({ run, toast, st, r, ds, wk, weights, onClose, init }: SaveRulesArgs) =>
   async () => {
     const nr = rulesToSave(r);
     const nds = normTime(ds)!;
@@ -50,8 +52,12 @@ export const saveRules =
     )
       return;
     const said = RULE_TXT(shownRules(nr, st), st);
-    if (!(await run({ t: 'setRules', rules: nr, text: said }, false))) return;
+    // the switch of the weights is not in `RULE_TXT`: the history says it in words
+    const turned = init && !!init.r.weigh !== !!r.weigh;
+    const order = turned ? (r.weigh ? 'η σειρά μετρά τις βαριές υπηρεσίες' : 'η σειρά δεν μετρά τις βαριές υπηρεσίες') : '';
+    const text = [said, order].filter(Boolean).join(' · ');
+    if (!(await run({ t: 'setRules', rules: nr, text, ...(weights && { weights }) }, false))) return;
     if (!(await run({ t: 'setWeekRules', week: weekToSave(wk) }, false))) return;
     onClose();
-    toast({ text: savedText(init, { r, ds: nds, wk }, said) });
+    toast({ text: savedText(init, { r, ds: nds, wk }, said, !!weights) });
   };
