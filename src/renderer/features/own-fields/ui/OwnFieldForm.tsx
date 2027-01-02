@@ -7,8 +7,8 @@
 import { useState } from 'react';
 import { END_MAX } from '../../../../core/ends/endDays';
 import type { OwnField, OwnWho } from '../../../../core/model/ownField';
-import { OWN_MAX, WHO_WORD, isListType } from '../../../../core/people/ownFields';
-import { useCapsInput } from '../../../shared/model';
+import { OWN_MAX, WHO_WORD, isListType, livingVals } from '../../../../core/people/ownFields';
+import { useCapsInput, useStore } from '../../../shared/model';
 import { Button, Dialog, Select, Switch } from '../../../shared/ui';
 import { WARN_START, draftProblem, draftTab, typeAllowed, type CardTab, type Draft } from '../model/view';
 import { ChoiceRows } from './ChoiceRows';
@@ -100,6 +100,7 @@ function WarnRow({ d, onChange }: { d: Draft; onChange: (d: Draft) => void }) {
 export function OwnFieldForm({ start, old, all, onSave, onBack }: OwnFieldFormProps) {
   const [d, setD] = useState<Draft>(start);
   const caps = useCapsInput();
+  const { state } = useStore();
   const bad = draftProblem(d, all);
   return (
     <Dialog
@@ -129,7 +130,7 @@ export function OwnFieldForm({ start, old, all, onSave, onBack }: OwnFieldFormPr
           onChange={(e) => setD({ ...d, name: e.target.value })}
         />
       </div>
-      <TypeTiles value={d.type} allowed={(t) => typeAllowed(old, t)} onPick={(type) => setD({ ...d, type })} />
+      <TypeTiles value={d.type} allowed={(t) => typeAllowed(old && { ...old, vals: livingVals(old, state) }, t)} onPick={(type) => setD({ ...d, type })} />
       {isListType(d.type) && (
         <ChoiceRows rows={d.choices} caps={caps} onChange={(choices) => setD({ ...d, choices })} />
       )}

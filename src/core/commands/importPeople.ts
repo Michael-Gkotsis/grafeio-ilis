@@ -33,8 +33,10 @@ export function importPeople(
   deactivateMissing: boolean,
   today?: ISODate,
   held?: Record<number, Record<string, string>>,
+  block?: number,
 ): Result {
-  const plan = planImport(s, rows, source, deactivateMissing, nextPersonId(s)); // not the number of a deleted soldier
+  // not the number of a deleted soldier, and with desks only a number of this desk
+  const plan = planImport(s, rows, source, deactivateMissing, nextPersonId(s, block));
   const caps = { ...s.caps };
   for (const k of Object.keys(caps)) if (!plan.people.some((p) => p.id === +k)) delete caps[+k];
   const left = leaveSeats(

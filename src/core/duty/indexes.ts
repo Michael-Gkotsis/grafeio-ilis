@@ -12,6 +12,7 @@
 // Covering tests: test/rules.test.ts, test/epop.test.ts, test/cadre-duty.test.ts, test/golden-outputs.test.ts.
 import { soldierOn } from '../people/strengthDay';
 import type { ISODate } from '../lib/dates';
+import { nextInBlock } from '../lib/idBlock';
 import type { Cadre, CadreAbs, CadreDuty } from '../model/cadreRecord';
 import type { UserLists } from '../model/lists';
 import { noteNamesakes, type Person } from '../model/person';
@@ -153,6 +154,43 @@ export const cadreOf = (s: Pick<AppState, 'cadreList'>, pid: number): Cadre | un
  */
 export const nextCadrePid = (cl: Cadre[], gone?: Person[]): number =>
   Math.min(0, ...cl.map((y) => y.pid ?? 0), ...(gone || []).map((y) => y.id)) - 1;
+
+/**
+ * With desks (`block` given), after a command that wrote the cadre list: every member gets his seat number at once (a desk
+ * that does not own the list could not keep a number it gave), and the numbers made by this command are taken from the
+ * block of the desk, in the list and in the seats. The one place for all writers, also for a list the screen has made
+ * (month fill). No desks = `next` as it is.
+ * @see test/desk-cadre-numbers.test.ts
+ */
+export function blockCadrePids(prev: AppState, next: AppState, block?: number): AppState {
+  if (block === undefined || next.cadreList === prev.cadreList) return next;
+  const used = [...prev.cadreList.flatMap((c) => c.pid ?? []), ...(prev.gone || []).map((p) => p.id)];
+  const old = new Set(used);
+  const taken = used.flatMap((pid) => (pid < 0 ? [-pid] : []));
+  const take = (): number => {
+    const free = nextInBlock(taken, block);
+    taken.push(free);
+    return -free;
+  };
+  // the numbers this command made, in the order it gave them (-1 before -2)
+  const made = next.cadreList.flatMap((c) => (c.pid != null && !old.has(c.pid) ? [c.pid] : [])).sort((a, b) => b - a);
+  const moved = new Map(made.map((pid) => [pid, take()]));
+  const now = (pid: number): number => moved.get(pid) ?? pid;
+  const seats = (day: Record<string, number>) =>
+    Object.fromEntries(Object.entries(day).map(([k, pid]) => [k, now(pid)]));
+  return {
+    ...next,
+    cadreList: next.cadreList.map((c) => {
+      const pid = c.pid == null ? take() : now(c.pid);
+      return pid === c.pid ? c : { ...c, pid };
+    }),
+    guards: made.length
+      ? Object.fromEntries(
+          Object.entries(next.guards).map(([d, day]) => [d, day === prev.guards[d] ? day : seats(day)]),
+        )
+      : next.guards,
+  };
+}
 
 const seatsIdx = new WeakMap<Cadre[], Person[]>();
 

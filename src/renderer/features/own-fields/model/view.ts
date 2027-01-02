@@ -9,6 +9,7 @@ import type { Command } from '../../../../shared/commands';
 import type { OwnField, OwnTab, OwnWho } from '../../../../core/model/ownField';
 import { deskNoun } from '../../../../core/org/officeWord';
 import type { AppState } from '../../../../core/model/state';
+import { type Deleted, livingVals } from '../../../../core/people/ownFields';
 import {
   TYPE_WORD,
   WHO_WORD,
@@ -114,9 +115,9 @@ export const emptyDraft = (): Draft => ({
   warn: String(WARN_START),
 });
 
-/** The draft of a field that exists. */
-export function draftOf(f: OwnField): Draft {
-  const used = new Set(Object.values(f.vals).flatMap((v) => (typeOf(f) === 'many' ? splitMany(v) : [v])));
+/** The draft of a field that exists. A choice that only deleted people hold is not «used» (`gone`: the state). */
+export function draftOf(f: OwnField, gone: Deleted = {}): Draft {
+  const used = new Set(Object.values(livingVals(f, gone)).flatMap((v) => (typeOf(f) === 'many' ? splitMany(v) : [v])));
   const choices = (f.items || []).map((name, key): ChoiceRow => {
     return { key, name, was: name, off: !!f.off?.includes(name), used: used.has(name) };
   });

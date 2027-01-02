@@ -118,6 +118,8 @@ export interface Desk {
   id: string;
   name: string;
   areas?: DeskArea[];
+  /** Additive, not on the main desk: the block of soldier numbers of this desk (1..9), so two desks never give one number. */
+  block?: number;
 }
 
 /** The file `data/org.json`. `remindDays` 1..30 = after how many days without a package the office is late. */

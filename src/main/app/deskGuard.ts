@@ -16,6 +16,7 @@ import {
   droppedText,
   maskChange,
   hasDesks,
+  idBlockOf,
   ownerName,
   ownerOf,
   ownsAll,
@@ -44,6 +45,9 @@ export const guardChecks = (): number => checks;
 export function setDeskOrg(next: OrgFile | null): void {
   org = next && hasDesks(next) ? next : null;
 }
+
+/** The block of soldier numbers of this desk, for the command context; undefined with no desks. */
+export const deskIdBlock = (): number | undefined => (org ? idBlockOf(org) : undefined);
 
 /** The org file when the office has desks, else null. */
 export const deskOrg = (): OrgFile | null => org;

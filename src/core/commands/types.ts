@@ -37,7 +37,6 @@ import type { TplCreate } from '../excel-in/tplMap';
 import type { CellMap } from '../excel-in/cellMap';
 import type { WeaponApply } from '../excel-in/weaponUnitPlan';
 import type { SwapCell } from '../duty/swapDuties';
-
 /**
  * Every user action, as data. `t` is the type; the other fields are its arguments. Frozen: the IPC messages and the
  * undo history use these shapes, so a `t` is never renamed.
@@ -375,6 +374,7 @@ export type NewPerson = Omit<Person, 'id' | 'active' | 'added'>;
 export interface Ctx {
   today: ISODate;
   newId: () => string;
+  idBlock?: number; // soldier and cadre seat numbers of this desk (core/org/desks.ts `idBlockOf`); missing = no desks
 }
 /**
  * What a command returns: the new state, the text for the History (empty = no history line), the Excel files to

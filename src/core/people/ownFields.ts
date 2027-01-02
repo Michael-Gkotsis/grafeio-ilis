@@ -1,7 +1,7 @@
 // «Δικά μου πεδία» of the soldier and cadre cards (L3.8, pure): the reader, the limits and the words of a value.
 //
 // Purpose: `readOwnFields` (the reader of kv «ownFields»: never throws, drops junk), `inOrder`, `fieldsFor`, `cardTab`,
-//   `fieldProblem`, `setVal`, `canEdit`, `ownFieldRefusal`. The types are ownTypes.ts and the values ownValues.ts (both re-exported here).
+//   `fieldProblem`, `setVal`, `livingVals`, `canEdit`, `ownFieldRefusal`. The types are ownTypes.ts and the values ownValues.ts (both re-exported here).
 // Does NOT: run commands (core/commands/handlers/ownFields.ts), read org.json (the desk ids come from the screen) or draw.
 // Owner layer: core/people (pure: no fs, no Electron, no React).
 // Why: the data is new and additive (an older app ignores the kv key). A field is owned by the desk that made it; with no desks
@@ -121,6 +121,20 @@ export function setVal(f: OwnField, key: string, v: string): OwnField {
   if (v) vals[key] = v;
   else delete vals[key];
   return { ...f, vals };
+}
+
+/** Who was deleted: soldiers are kept in `gone`; a cadre member just leaves `cadreList`. Missing list = not judged. */
+export type Deleted = Partial<Pick<AppState, 'cadreList' | 'gone'>>;
+
+/**
+ * The values of the people who were not deleted. Only these stop a change of type: a deleted person leaves his value
+ * stored (another desk may own the field, so a delete does not touch it).
+ */
+export function livingVals(f: Pick<OwnField, 'vals'>, s: Deleted): Record<string, string> {
+  const gone = new Set((s.gone || []).map((p) => 'p:' + p.id));
+  const cadre = s.cadreList && new Set(s.cadreList.map((c) => 'c:' + c.id));
+  const alive = (k: string): boolean => (k.startsWith('c:') ? !cadre || cadre.has(k) : !gone.has(k));
+  return Object.fromEntries(Object.entries(f.vals).filter(([k]) => alive(k)));
 }
 
 /** The Greek reason a field is not right (name, choices, repeated name among the not hidden fields), or ''. */

@@ -12,6 +12,7 @@ import type { ListId, ListItem, UserList, UserLists } from '../model/lists';
 import type { Rules } from '../model/dutyRules';
 import type { Settings } from '../model/settings';
 import type { OwnField } from '../model/ownField';
+import type { Deleted } from '../people/ownFields';
 import { sentFields, takeFields, type SentField } from '../people/ownTake';
 import { itemKey } from '../people/ranks';
 import type { CommonPart } from './types';
@@ -121,15 +122,21 @@ export function commonChanges(company: CommonData, p: CommonPayload): boolean {
 
 /** The company's settings and rules after the payload. */
 export function commonApply(company: CommonData, p: CommonPayload): CommonData {
-  return COMMON_PARTS.reduce<CommonData>((data, part) => (part.has(p) ? part.apply(data, p) : data), {
-    settings: company.settings,
-    rules: company.rules,
-    ...(company.ownFields && { ownFields: company.ownFields }),
-  });
+  // `cadreList` / `gone` are only read by the parts (values of deleted people); they are not part of the answer.
+  const { cadreList: _c, gone: _g, ...next } = COMMON_PARTS.reduce<CommonData>(
+    (data, part) => (part.has(p) ? part.apply(data, p) : data),
+    {
+      settings: company.settings,
+      rules: company.rules,
+      ...(company.ownFields && { ownFields: company.ownFields }),
+      ...(company.cadreList && { cadreList: company.cadreList, gone: company.gone }),
+    },
+  );
+  return next;
 }
 
 /** What a part reads and writes on an office. */
-export type CommonData = { settings: Settings; rules: Rules; ownFields?: OwnField[] };
+export type CommonData = { settings: Settings; rules: Rules; ownFields?: OwnField[] } & Deleted;
 
 /** One part: its name, what it takes from the office above, and how the office below merges it. */
 export interface PartDef {
@@ -189,7 +196,7 @@ export const COMMON_PARTS: readonly PartDef[] = [
     has: (p) => !!p.fields?.length,
     apply: (c, p) => {
       const before = c.ownFields ?? [];
-      const { list } = takeFields(before, p.fields ?? []);
+      const { list } = takeFields(before, p.fields ?? [], c);
       return list === before ? c : { ...c, ownFields: [...list] };
     },
   },

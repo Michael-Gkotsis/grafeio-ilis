@@ -186,10 +186,10 @@ export const olderCopy = (
 /** The position of a file for `olderCopy`: its writer's journal head. */
 export const packSeen = (meta: { base: string; next: number }): Seq => ({ base: meta.base, n: meta.next });
 
-/** True when the list of desks the main desk sent differs from the own one (names, ids or areas; the order of areas never). */
+/** True when the list of desks the main desk sent differs from the own one (names, ids, blocks or areas; the order of areas never). */
 export const desksDiffer = (org: OrgFile, sent: readonly Desk[]): boolean => {
   const norm = (l: readonly Desk[]): string =>
-    JSON.stringify(l.map((d) => [d.id, d.name, d.id === MAIN_DESK ? [] : [...(d.areas ?? [])].sort()]));
+    JSON.stringify(l.map((d) => [d.id, d.name, d.block ?? 0, d.id === MAIN_DESK ? [] : [...(d.areas ?? [])].sort()]));
   return norm(desksOf(org)) !== norm(desksOf({ ...org, desks: [...sent] }));
 };
 

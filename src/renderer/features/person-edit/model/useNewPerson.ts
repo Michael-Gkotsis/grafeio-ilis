@@ -48,6 +48,11 @@ const required = (x: Person, unit: boolean): [string, unknown][] => [
       ] as [string, unknown][])
     : []),
 ];
+// the man who was not there before: with desks the new number is not always the biggest one
+function newMan(before: Person[], after: Person[]): Person | undefined {
+  const had = new Set(before.map((p) => p.id));
+  return after.find((p) => !had.has(p.id));
+}
 const DIRTY_KEYS = ['last', 'first', 'father', 'asm', 'phone', 'notes', 'weapon', 'post', 'role', 'came', 'sub'] as const;
 
 // The command of one new soldier with his own values; null = a typed value cannot be taken (the toast says why).
@@ -116,7 +121,8 @@ export function useNewPerson(onClose: () => void) {
     if (!next) return;
     onClose();
     if (readOnly) return; // L3.5c: an order to an office below; no new soldier here to open (the order dialog said it)
-    nav.openPerson(next.people.reduce((a: number, y: Person) => Math.max(a, y.id), 0)); // ο νέος έχει τον μεγαλύτερο αριθμό
+    const made = newMan(state.people, next.people);
+    if (made) nav.openPerson(made.id);
     toast({
       text: 'Προστέθηκε ο ' + name + (toExcel() ? '. Γράφεται και στο Δυναμολόγιο.' : '.'),
       actions: [undoMark()],

@@ -17,14 +17,22 @@ import { nowHM, today } from '../../../shared/dates';
 import type { CmdResult } from '../../../shared/api';
 import type { AppState, AuditEntry } from '../../../shared/domain';
 import { HISTORY_AMBIENT, applyAmbient } from '../../../core/ambient';
-import { clashGuard, commandMask, droppedNote, ownFieldGuard, proposeTo, viewGuard } from '../../app/deskGuard';
+import {
+  clashGuard,
+  commandMask,
+  deskIdBlock,
+  droppedNote,
+  ownFieldGuard,
+  proposeTo,
+  viewGuard,
+} from '../../app/deskGuard';
 import type { ProposeTo } from '../../../shared/ipc/results';
 import { store } from '../../app/state';
 import { needsMoved, poolsNow } from '../org/poolCache';
 import { runOnPools } from './onPools';
 
 /** What the command rules need from the outside: the local date (`ISODate`) and a fresh unique id. */
-export const ctx = () => ({ today: today(), newId: () => crypto.randomUUID() });
+export const ctx = () => ({ today: today(), newId: () => crypto.randomUUID(), idBlock: deskIdBlock() });
 
 /** Called after a command that changed the state: previous and new state. Installed once by main.ts at load. */
 type AppliedHook = (prev: AppState, next: AppState) => void;
