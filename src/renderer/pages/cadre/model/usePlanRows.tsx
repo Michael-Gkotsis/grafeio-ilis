@@ -84,7 +84,7 @@ export function usePlanRows(
   year: number,
   onOpen: (id: string, ids: string[]) => void,
 ): GridRow[] {
-  const { state } = useStore();
+  const { state, today } = useStore();
   const cache = useRef(new Map<string, CachedRow>());
   // why a ref: a cached row keeps its click handler, which must still walk the ids of the list shown NOW (after a filter change)
   const idsRef = useRef<string[]>([]);
@@ -94,7 +94,7 @@ export function usePlanRows(
     const old = cache.current;
     const next = new Map<string, CachedRow>();
     const out = people.map((c) => {
-      const lv = leaveLeftText(state, c.id, year, index.days[0].d);
+      const lv = leaveLeftText(state, c.id, year, today);
       const sig = rowSignature(c, lv, year, index) + duty;
       const hit = old.get(c.id);
       if (hit && hit.sig === sig) {
@@ -107,5 +107,5 @@ export function usePlanRows(
     });
     cache.current = next;
     return out;
-  }, [people, index, state.cadreGrants, state.cadreAbs, state.settings, year]);
+  }, [people, index, state.cadreGrants, state.cadreAbs, state.settings, year, today]);
 }

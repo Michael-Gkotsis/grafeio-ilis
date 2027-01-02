@@ -12,6 +12,7 @@ import type { AppState } from '../model/state';
 import { cadreAbsOf } from '../people/kinds';
 import { absOf, leaveCfgOf, usesQuota } from './balance';
 import { daysCharged } from './leaveDays';
+import { cadreHome } from './officeOf';
 import { leaveYearOf } from './leaveNotes';
 import { CADRE_RULE_IDS, cadreRuleIdOf, cadreRuleOf } from './leaveRules';
 
@@ -29,11 +30,12 @@ export interface ReadyLeaveTileData {
  * @param year - the year the card shows; for a school year, today's one in the running year, else the one ending in `year`
  */
 export function readyLeaveTiles(
-  s: Pick<AppState, 'cadreAbs' | 'settings'>,
+  s: Pick<AppState, 'cadreAbs' | 'settings' | 'joined'>,
   cid: string,
   year: number,
   today: ISODate,
 ): ReadyLeaveTileData[] {
+  s = cadreHome(s, cid);
   const lists = s.settings.lists;
   const cfg = leaveCfgOf(s.settings);
   const recs = absOf(s, cid);

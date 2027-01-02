@@ -1,38 +1,19 @@
 // «Λήξεις» of a total: the ends of each office, found as that office finds them, in one list.
 //
-// Purpose: `officeStates` (each office of a joined state with its own cadre records) and `joinedEnds` (their rows, sorted
-//   like `endsOf`, each with its office).
+// Purpose: `joinedEnds` = the rows of each office of a joined state (`officeStates`), sorted like `endsOf`, each with
+//   its office.
 // Does NOT: find ends itself (ends.ts) or join states (core/org/merge.ts).
 // Owner layer: core/ends (no fs, no Electron, no React).
 // Why: the names of the lists and the days of warning belong to an office, so one `endsOf` on the joined state would
 //   judge an office by the rules of another.
 // Covering test: test/levels-total-ends.test.ts.
+import { officeStates } from '../cadre/officeOf';
 import type { ISODate } from '../lib/dates';
 import type { AppState } from '../model/state';
-import { officeFinder } from '../org/officeNodes';
-import { homeStates } from '../outs/homeStates';
 import { compareEnds, endsOf } from './ends';
 import type { EndRow } from './types';
 
-/** `homeStates` with the cadre records of the office; its duty services get their own ids back (its settings use them). */
-export function officeStates(joined: AppState): AppState[] {
-  const info = joined.joined!;
-  const find = officeFinder(info);
-  return homeStates(joined).map((home, i) => {
-    const part = info.parts[i];
-    const cut = part.own ? 0 : part.id.length + 1;
-    const mine = (cid: string) => find.ofCid(cid) === part.id;
-    const own = <T extends { cid: string }>(list: T[] | undefined) => (list ?? []).filter((x) => mine(x.cid));
-    return {
-      ...home,
-      cadreList: (joined.cadreList ?? []).filter((c) => mine(c.id)),
-      cadreAbs: own(joined.cadreAbs),
-      cadreGrants: own(joined.cadreGrants),
-      cadreDuties: own(joined.cadreDuties).map((d) => ({ ...d, svc: d.svc.slice(cut) })),
-      cadreDutyOf: Object.fromEntries(Object.entries(joined.cadreDutyOf ?? {}).filter(([cid]) => mine(cid))),
-    };
-  });
-}
+export { officeStates };
 
 const cache = new WeakMap<AppState, Map<string, EndRow[]>>();
 
