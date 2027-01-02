@@ -33,7 +33,7 @@ export function useSheetImport(list: ListKind, book: SourceBook, b: SourceBindin
   const [busy, setBusy] = useState(false);
   const sheet = book.sheets.find((x) => x.name === b.sheet);
   const [month, setMonth] = useState(
-    () => (sheet && list === 'duties' && sheetMonth(sheet, b.header, today)) || b.month || prevMonth(today),
+    () => (sheet && list === 'duties' && sheetMonth(sheet, b, today)) || b.month || prevMonth(today),
   );
   // Duty check: which cells the app already saw (what the sergeant deleted in the app since does not come back).
   const cur = state.settings.sources?.[list];
@@ -62,7 +62,7 @@ export function useSheetImport(list: ListKind, book: SourceBook, b: SourceBindin
     try {
       const r = await window.api.srcApply(
         list,
-        list === 'duties' && month !== sheetMonth(sheet, b.header, today) ? { ...b, month } : b,
+        list === 'duties' && month !== sheetMonth(sheet, b, today) ? { ...b, month } : b,
         res.cmd,
         res.keys,
       );

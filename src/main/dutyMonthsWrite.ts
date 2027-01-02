@@ -15,6 +15,7 @@ import type { AppState } from '../core/model/state';
 import type { ISODate } from '../core/lib/dates';
 import type { RawSheet } from '../core/excel-in/roster';
 import { otherMonthSheets } from '../core/excel-in/dutyMonths';
+import { yearSheetText } from '../core/excel-in/dutyMonthsText';
 import { bindingMonth, monthOf } from '../core/excel-in/sheetMonth';
 import { MAX_COLS, writeGroup, writeSource, type SourceMeta, type WriteOutcome } from './sources';
 import { Workbook } from './xlsx';
@@ -60,24 +61,36 @@ export function mergeDutyOutcomes(
   };
 }
 
+/** The other sheets to write, every written month, and the sentences for filled sheets with no year left alone. */
+interface MonthJobs {
+  extra: Job[];
+  months: Set<string>;
+  warn: string[];
+}
+
 /** The other month sheets of the file of a duty-check job, as jobs (the saved sheet is NOT among them), with their months. */
-async function monthJobs(j: Job, today: ISODate): Promise<{ extra: Job[]; months: Set<string> } | null> {
+async function monthJobs(j: Job, today: ISODate): Promise<MonthJobs | null> {
   if (j.kind !== 'duties' || !fs.existsSync(j.b.file)) return null;
   const wb = await Workbook.open(await fs.promises.readFile(j.b.file));
   if (!wb.hasSheet(j.b.sheet)) return null;
   const saved: RawSheet = { name: j.b.sheet, rows: await wb.values(j.b.sheet, 2000, MAX_COLS) };
   const savedMonth = bindingMonth(saved, j.b, today);
   if (!savedMonth) return null;
-  // only the saved month and later ones: the app never writes into an older month sheet it did not read (the unit's
-  // history), and the values of the other sheets are not read at every save (Atom, 2 GB)
-  const later = wb.sheetNames().filter((n) => n !== j.b.sheet && (monthOf(n, today) || '') >= savedMonth);
+  // a name with a year and an older month is the unit's history: not read at all (Atom, 2 GB). A name with no year is
+  // read, because only the cells tell its year (sheetYear.ts).
+  const later = wb.sheetNames().filter((n) => {
+    const month = monthOf(n, today);
+    return n !== j.b.sheet && !!month && !(/20\d\d/.test(n) && month < savedMonth);
+  });
   const sheets: RawSheet[] = [saved];
   for (const name of later) sheets.push({ name, rows: await wb.values(name, 2000, MAX_COLS) });
-  const more = otherMonthSheets(sheets, j.b, today, savedMonth);
-  if (!more.use.length) return null;
+  const more = otherMonthSheets(sheets, j.b, today, savedMonth, j.meta?.keys);
+  const warn = more.skipped.filter((x) => x.why === 'year').map(yearSheetText);
+  if (!more.use.length && !warn.length) return null;
   return {
     extra: more.use.map((x) => ({ ...j, b: x.b })),
     months: new Set([savedMonth, ...more.use.map((x) => x.month)]),
+    warn,
   };
 }
 
@@ -103,7 +116,9 @@ export async function writeGroupMonths(
     at += n + 1;
     if (!plans[i]) return mine[n];
     const extras = plans[i]!.extra.map((x, k) => ({ name: x.b.sheet, out: mine[k] }));
-    return mergeDutyOutcomes(mine[n], extras, j.meta?.keys || [], plans[i]!.months);
+    const out = mergeDutyOutcomes(mine[n], extras, j.meta?.keys || [], plans[i]!.months);
+    const warn = plans[i]!.warn;
+    return out.ok && warn.length ? { ...out, warn: [...(out.warn || []), ...warn] } : out;
   });
 }
 

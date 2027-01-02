@@ -107,7 +107,7 @@ function statusSample(
 function dutiesSample(sheet: RawSheet, b: SourceBinding, state: AppState, today: ISODate) {
   const cols = dutyDays(sheet, b);
   return [
-    (sheetMonth(sheet, b.header, today) ? 'Μήνας ' + sheetMonth(sheet, b.header, today) + ' · ' : '') +
+    (sheetMonth(sheet, b, today) ? 'Μήνας ' + sheetMonth(sheet, b, today) + ' · ' : '') +
       cols.length +
       ' στήλες ημερών',
     ...tableRows(sheet, b.header, b.cols)
