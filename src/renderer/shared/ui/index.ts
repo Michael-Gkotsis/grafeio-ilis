@@ -62,4 +62,4 @@ export { useMedia, useViewportHeight } from './useMedia';
 export { useMonthHalves, type DayRange, type MonthCols, type MonthHalves } from './useMonthHalves';
 export { GoLink, type GoLinkProps } from './GoLink';
 export { KpiStrip, type KpiCell, type KpiStripProps } from './KpiStrip';
-export { useParts } from './useParts';
+export { RestRows, useParts } from './useParts';

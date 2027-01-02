@@ -14,11 +14,12 @@ import { cx } from '../../../shared/lib/cx';
 import { joinWords } from '../../../shared/lib/joinWords';
 import type { DutyShows } from '../../../shared/lib/dutyShows';
 import { Writable, useShownUnit } from '../../../shared/model';
-import { Button, Icon, PageHeader, Segmented } from '../../../shared/ui';
+import { Button, Icon, PageHeader, RestRows, Segmented } from '../../../shared/ui';
 import { SigsMenu } from '../../../widgets/export';
-import { useImer } from '../model/useImer';
+import { ROW_PX, useImer } from '../model/useImer';
 import { imerTone } from '../model/view';
 import { CellDialog, CodesDialog } from './ImerDialogs';
+import { ImerSize } from './ImerSize';
 
 const dayHead = (d: ISODate) => (
   <th key={d} className="imer__d" scope="col">
@@ -261,6 +262,12 @@ function gridTable(m: ImerModel) {
             </tr>
           </thead>
           {sections.map((g, k) => section(m, g, drawn - before[k]))}
+          {drawn < n && <ImerSize groups={sections} tot={totRows(total || sections[0].tot, 'ΣΥΝΟΛΟ')} />}
+          {/* the lines of a block that is not whole yet: its heading and its two totals; the last two are the «ΣΥΝΟΛΟ» */}
+          <RestRows
+            px={drawn < n ? parts.rest + (3 * sections.filter((g, k) => before[k] + g.g.rows.length > drawn).length + 2) * ROW_PX : 0}
+            cols={m.cols}
+          />
           {total && drawn >= n && <tbody>{totRows(total, m.state.joined ? 'ΣΥΝΟΛΟ' : 'ΣΥΝΟΛΟ ΙΛΗΣ')}</tbody>}
         </table>
       </div>

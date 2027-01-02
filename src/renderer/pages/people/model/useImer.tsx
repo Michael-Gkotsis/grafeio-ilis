@@ -50,8 +50,9 @@ async function exportImer(
   }
 }
 
-/** A total draws this many rows at a time (the totals still count everybody). */
-const TOTAL_STEP = 100;
+/** Rows of one part, and the height of a row in px (`.imer__t td` in legacy.css); the totals still count everybody. */
+const STEP = 10;
+export const ROW_PX = 28.6;
 
 /** The hooks of the tab: store, nav, toast, dialog switches and the grid of the shown week. */
 export function useImer() {
@@ -100,7 +101,7 @@ export function useImer() {
   const sections = grid.groups;
   const total = sections.length > 1 ? sumTotals(sections.map((g) => g.tot)) : null;
   const cols = 5 + grid.days.length;
-  const parts = useParts(n, state.joined ? TOTAL_STEP : undefined);
+  const parts = useParts(n, STEP, 0, ROW_PX);
   return {
     D: dutyShows(state.settings),
     state,

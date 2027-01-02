@@ -20,7 +20,7 @@ import { StatusFixDialog } from '../../../features/fix-status';
 import { MoveDialog } from '../../../features/unit-moves';
 import { fnShown, statusFn } from '../../../shared/lib/functions';
 import { dutyShows, type DutyShows } from '../../../shared/lib/dutyShows';
-import { useNav, useReadOnly, useScope, useStore, Writable } from '../../../shared/model';
+import { useNav, useReadOnly, useStore, Writable } from '../../../shared/model';
 import { Button, MonthGrid, todayNOf, useMonthHalves, type GridSel } from '../../../shared/ui';
 import { officeBands } from '../model/calOffices';
 import { useCalRows } from '../model/useCalRows';
@@ -40,9 +40,6 @@ import { CalMore } from './CalMore';
 
 /** The column widths of this calendar in px (name, day, «Υπ.»). */
 const CAL_COLS = { name: 178, day: 27, side: 122 };
-
-/** A total draws this many rows at a time: 60 rows × 31 days, more than a screen holds. */
-const TOTAL_STEP = 60;
 
 /** The colours of the legend, without those of closed functions. */
 function legendOf(D: DutyShows): [string, string][] {
@@ -188,7 +185,6 @@ export function MonthCalView() {
   const H = useMonthHalves(C.ym, C.model.days.length, todayNOf(C.ym, today), CAL_COLS);
   const W = useCalWarns(C.base, C.model, F.rows, H.show);
   const joined = state.joined;
-  const below = !!useScope().office;
   // the rows that match; the menu, the swap and the ⚠ still read the whole model (a hidden row is only not drawn)
   const shown = useMemo(() => ({ ...C.model, rows: F.rows }), [C.model, F.rows]);
   const people = useCalRows(shown, sw.first, W.warns, C.D.guard);
@@ -295,7 +291,6 @@ export function MonthCalView() {
           label={'Ημερολόγιο μήνα ' + monthLabel(C.ym)}
           menu={ro ? undefined : menu}
           dock
-          step={joined || below ? TOTAL_STEP : undefined}
           reach={W.reach}
           half={H.range}
           onPick={ro ? undefined : sw.pick}
