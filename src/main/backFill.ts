@@ -4,6 +4,7 @@
 //   the columns of ΕΙΣΗΓΗΣΗ / ΑΠΟΦΑΣΗ (ΥΔΚΤΟΥ / ΔΚΤΟΥ) and «ΕΛΑΒΑ ΓΝΩΣΗ» (the bug of a unit's file: lines written over «ΕΙΣΗΓΗΣΗ»)
 //   a category the form has no section for: it is counted and reported, not put in another section
 // Lines that do not fit the rows of a section continue on a copy of the template's own continuation sheet («ΕΠΕΚΤΑΣΗ ΣΕΛΙΔΑΣ»), if it has one, else they are reported.
+import { dayGuards } from '../core/duty/liveGuards';
 import { soldierOn } from '../core/people/strengthDay';
 import type { Workbook } from './xlsx';
 import { cellStyleOf, colName, splitRef, toSerial, type XlValue } from './xlsx';
@@ -204,7 +205,7 @@ async function leftColumn(run: Run, wb: Workbook, sheets: SheetModel[], form: Ba
   const pm = seatMap(s); const og = hkOrgans(s, d); const ly = og.ly != null ? pm.get(og.ly) : undefined, dy = og.dy != null ? pm.get(og.dy) : undefined;
   const who = (p: Person) => [rankTxt(p), p.spec ? '(' + p.spec + ')' : '', fullName(p)].filter(Boolean).join(' ');
   if (ly) put('ly', 'Λ/Υ: ' + who(ly), 'Υπαξιωματικοί:'); if (dy) put('dy', 'Δ/Υ: ' + who(dy), 'Υπαξιωματικοί:');
-  const g = s.guards[d] || {}; let night = 0, day24 = 0;
+  const g = dayGuards(s, d) || {}; let night = 0, day24 = 0;
   for (const k in g) { const p = postBy(s, k); if (!p) continue; if (p.kind === 'th' || p.kind === 'sk' || p.kind === 'op') night++; else day24++; }
   if (hkOn(s.settings, 'grd')) { put('night', night || null, 'Νυκτοφρουρές'); put('day24', day24 || null, '24ώρες'); }
   const v = hkaiVeh(s, d);

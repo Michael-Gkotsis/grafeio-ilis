@@ -8,6 +8,7 @@
 //   one day are both written in the cell («Θ3/Μ2», @decision Michael 13/11), in post order; also in a centre
 //   (@decision Michael 26/11). The screen grid (renderer checkSheet) reads the same cells.
 // Covering tests: test/unit-duties.test.ts, test/duty-once-2611.test.ts, test/golden-outputs.test.ts.
+import { dayGuards } from './liveGuards';
 import type { ISODate } from '../lib/dates';
 import type { DutyKind } from '../model/duty';
 import type { AppState } from '../model/state';
@@ -46,7 +47,7 @@ export function dutyCheckCells(
   };
   for (const d of days) {
     for (const e of s.dutyLog?.[d] || []) set(e.pid, d, { code: e.c ?? bareOf(logKey(e), e.kind), kind: e.kind });
-    const g = s.guards[d] || {};
+    const g = dayGuards(s, d) || {};
     for (const k of Object.keys(g).sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0))) {
       const p = postBy(s, k);
       if (p)

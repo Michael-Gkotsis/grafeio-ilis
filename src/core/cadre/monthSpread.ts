@@ -9,6 +9,7 @@
 //   (leave, new, permanent post). The range is measured on the men who could serve all the days; the others are named
 //   only when they are out of it.
 // Covering test: test/pr13-spread.test.ts.
+import { dayGuards } from '../duty/liveGuards';
 import { addDays, dm, type ISODate } from '../lib/dates';
 import { weightsOf } from '../duty/dutyWeight';
 import { dutyBlock } from '../duty/leaveHours';
@@ -53,7 +54,7 @@ interface Day {
 
 // Duties per soldier of the day, and the soldiers on a seat of a «Ίδια άτομα» duty (they are not counted for the runs).
 function dayOf(s: AppState, d: ISODate): Day {
-  const g = s.guards[d] || {};
+  const g = dayGuards(s, d) || {};
   const count = new Map<number, number>();
   const team = new Set<number>();
   for (const x of postsOn(s.settings, d)) {
@@ -137,7 +138,7 @@ export function monthSpread(s: AppState, dates: ISODate[]): Spread {
   const loads = new Map<number, number>();
   for (const d of dates)
     for (const x of postsOn(s.settings, d)) {
-      const pid = (s.guards[d] || {})[x.k];
+      const pid = (dayGuards(s, d) || {})[x.k];
       if (pid) loads.set(pid, (loads.get(pid) || 0) + w.key(x.k));
     }
   const ls = regular.map((p) => loads.get(p.id) || 0);

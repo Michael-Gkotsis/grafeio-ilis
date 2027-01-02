@@ -8,6 +8,7 @@
 // Why: every filter asks the state a different question (strength, duties, statuses, weapon, personal data), so the
 //   questions are kept together and the expensive sets are built at most once per call.
 // Covering tests: test/report-or-groups.test.ts.
+import { dayGuards } from '../duty/liveGuards';
 import { PKEYS } from '../people/personal';
 import { addDays, type ISODate } from '../lib/dates';
 import { TYPES } from '../model/status';
@@ -42,7 +43,7 @@ export function condTest(s: AppState, d: ISODate, stNew?: boolean) {
       busy =
         busy ||
         new Set<number>(
-          [...Object.values(s.guards[d] || {}), ...Object.values(s.guards[addDays(d, 1)] || {})].filter(
+          [...Object.values(dayGuards(s, d) || {}), ...Object.values(dayGuards(s, addDays(d, 1)) || {})].filter(
             (x): x is number => typeof x === 'number',
           ),
         );

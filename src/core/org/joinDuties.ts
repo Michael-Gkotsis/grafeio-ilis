@@ -11,6 +11,7 @@ import { linkedSvc } from '../cadre/seatLink';
 import { dutyType } from '../duty/capability';
 import { bareOf, codeOf } from '../duty/dutyCodes';
 import { allPosts, postBy } from '../duty/posts';
+import { dayGuards } from '../duty/liveGuards';
 import { type DutyCol, dutyColsOn } from '../duty/svcCol';
 import type { ISODate } from '../lib/dates';
 import type { Post } from '../model/duty';
@@ -52,7 +53,7 @@ function seatEntry(c: Ctx, k: string, pid: number, p: Post): SeatlessDuty | null
 }
 
 function seatsOfDay(c: Ctx, d: ISODate): SeatlessDuty[] {
-  const g = c.state.guards[d];
+  const g = dayGuards(c.state, d);
   if (!g) return [];
   const cols: Map<number, DutyCol> = dutyColsOn(c.state, d);
   const done = new Set<number>();

@@ -10,6 +10,7 @@
 // Covering tests: test/rules.test.ts, test/rules-fixes.test.ts, test/rules-options.test.ts, test/duty-fuzz*.test.ts.
 import { soldierOn } from '../people/strengthDay';
 import { personMap } from './indexes';
+import { dayGuards } from './liveGuards';
 import { armBlock } from './unarmed';
 import { addDays, dm, type ISODate, parseD } from '../lib/dates';
 import { cadreOnlyOf } from './cadreOnly';
@@ -90,7 +91,7 @@ function numBlock(s: AppState, date: ISODate, pid: number, k: string, ds: Set<IS
   for (let i = 1; i < n; i++)
     for (const d of [addDays(date, -i), addDays(date, i)]) {
       if (!ds.has(d) || stayLink(s, k, date, d, pid)) continue;
-      const g = s.guards[d] || {};
+      const g = dayGuards(s, d) || {};
       for (const kk in g)
         if (g[kk] === pid && postBy(s, kk)?.rot === post.rot)
           return post.rot + 1 + 'ο νούμερο στις ' + dm(d) + ' (ξανά μετά από ' + n + ' μέρες)';

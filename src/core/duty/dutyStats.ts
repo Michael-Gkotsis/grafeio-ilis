@@ -6,6 +6,7 @@
 // Owner layer: core/duty (no fs, no Electron, no React); imports only from src/core.
 // Why: The previous duties (without a date) are added to the totals as the baseline, not to the calendar.
 // Covering tests: test/duty-fairness.test.ts, test/rules.test.ts, test/duty-fuzz*.test.ts.
+import { liveGuards } from './liveGuards';
 import type { ISODate } from '../lib/dates';
 import { dutyType } from './capability';
 import { NO_LOG } from './dutyIndex';
@@ -58,7 +59,8 @@ export const emptyStat = (): DutyStat => ({ byKind: {}, total: 0, hol: 0, last: 
 
 /** Duty totals of everyone (`DutyStat`), cached per calendar, log and holiday lists. */
 export function dutyStats(s: AppState): Map<number, DutyStat> {
-  const c = statsCache.get(s.guards);
+  const guards = liveGuards(s); // not the seats of another set from today on
+  const c = statsCache.get(guards);
   const log = s.dutyLog || NO_LOG;
   if (
     c &&
@@ -86,8 +88,8 @@ export function dutyStats(s: AppState): Map<number, DutyStat> {
     x.last = d;
     x.log.push(t !== kind ? { d, k, kind, h, t } : { d, k, kind, h });
   };
-  for (const d of [...new Set([...Object.keys(s.guards), ...Object.keys(log)])].sort()) {
-    const g = s.guards[d] || {};
+  for (const d of [...new Set([...Object.keys(guards), ...Object.keys(log)])].sort()) {
+    const g = guards[d] || {};
     const h = isHol(s.settings, d);
     for (const k in g) {
       const post = postBy(s, k);
@@ -95,7 +97,7 @@ export function dutyStats(s: AppState): Map<number, DutyStat> {
     }
     for (const e of log[d] || []) one(e.pid, d, '', e.kind, h, e.t);
   }
-  statsCache.set(s.guards, {
+  statsCache.set(guards, {
     hol: s.settings.holidays,
     off: s.settings.holidaysOff,
     yr: s.settings.holidaysYearly,

@@ -26,6 +26,7 @@ import { makeHdDocx } from '../src/main/hdDocxHead';
 import { defaultPick, withBuilt, PRESETS, type Report } from '../src/shared/reports';
 import { hdTags } from '../src/shared/hd';
 import JSZip from 'jszip';
+import { liveGuards } from '../src/core/duty/liveGuards';
 import { cadreDutyBook, dutyCheck, rosterPrint, weaponsBook, assetBook } from '../src/main/excel';
 import { Workbook } from '../src/main/xlsx';
 import { check } from './strength-check';
@@ -87,7 +88,9 @@ function linkErrors(s: AppState, d: ISODate, err: string[]) {
   }
   for (const x of list) if (x.via) { const pid = s.guards[x.date]?.[x.via]; const c = pid != null ? cadreOf(s, pid) : undefined; if (!co.has(x.via) || c?.id !== x.cid) err.push(d + ' ' + x.date + ' ' + x.svc + ' via ' + x.via + ': η θέση δεν έχει αυτό το στέλεχος'); }
   const seen = new Set<string>(); for (const x of list) { const key = x.date + '|' + x.svc + '|' + x.cid; if (seen.has(key)) err.push(d + ' διπλή εγγραφή ' + key); seen.add(key); }
-  const cnt = new Map<number, number>(); for (const day of Object.keys(s.guards)) for (const k in s.guards[day]) cnt.set(s.guards[day][k], (cnt.get(s.guards[day][k]) || 0) + 1);
+  const cnt = new Map<number, number>(); // from today on only the seats of the set in force count (core/duty/liveGuards.ts)
+  const live = liveGuards(s);
+  for (const day of Object.keys(live)) for (const k in live[day]) cnt.set(live[day][k], (cnt.get(live[day][k]) || 0) + 1);
   for (const [pid, st] of dutyStats(s)) if ((cnt.get(pid) || 0) !== st.total) err.push(d + ' Έλεγχος υπηρεσιών: σύνολο ' + pid + ' ' + st.total + ' αντί ' + (cnt.get(pid) || 0));
 }
 

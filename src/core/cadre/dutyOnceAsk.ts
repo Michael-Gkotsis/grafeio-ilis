@@ -6,6 +6,7 @@
 // Why: @decision Michael 26/11: ask only when the action RAISED the duties of the person on that day, not for doubles
 //   that were there before.
 // Covering test: test/duty-once-2611.test.ts.
+import { dayGuards } from '../duty/liveGuards';
 import { dmy, type ISODate } from '../lib/dates';
 import { shortName } from '../model/person';
 import type { AppState } from '../model/state';
@@ -43,7 +44,7 @@ function dayCounts(s: AppState, d: ISODate): Map<string, DayCnt> {
     else out.set(who, { name: name(), codes: [code] });
   };
   const soldier = (pid: number) => () => (people.get(pid) ? shortName(people.get(pid)!) : String(pid));
-  const g = s.guards[d] || {};
+  const g = dayGuards(s, d) || {};
   for (const k in g) {
     const pid = g[k];
     const post = pid > 0 ? postBy(s, k) : undefined;

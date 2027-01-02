@@ -5,6 +5,7 @@
 // Owner layer: core/duty (no fs, no Electron, no React); imports only from src/core.
 // Why: The text repeats the same numbers the order uses, so the sergeant can check a choice.
 // Covering tests: test/rules-text.test.ts, test/duty-fairness.test.ts.
+import { dayGuards } from './liveGuards';
 import { needWarn } from './needRule';
 import { daysBetween, dm, type ISODate } from '../lib/dates';
 import { allBlocks, dutyType } from './capability';
@@ -34,7 +35,7 @@ export function fairAvg(s: AppState, date: ISODate, fair?: Map<number, Fair>): {
 
 /** «Γιατί αυτός;» for every occupied post of a day. */
 export function whyAll(s: AppState, date: ISODate): Record<string, string> {
-  const g = s.guards[date] || {};
+  const g = dayGuards(s, date) || {};
   const keys = Object.keys(g);
   if (!keys.length) return {};
   const fair = fairMap(s, dutyPool(s), date);
@@ -47,7 +48,7 @@ export function whyAll(s: AppState, date: ISODate): Record<string, string> {
 // Was he chosen by the armed reserve (`candidates`: `armedNeeded`)? Yes, if he does no armed post and somebody before
 // him in the order, who could go here, is in an armed post that nobody of the ones without a post today would take.
 function reservedFor(s: AppState, date: ISODate, post: Post, pid: number, fair: Map<number, Fair>): boolean {
-  const g = s.guards[date] || {};
+  const g = dayGuards(s, date) || {};
   const all = postsOn(s.settings, date).filter((y) => y.armed && y.kind !== 'ly');
   const no = (q: number, y: Post) => !!armBlock(s, date, q, y);
   if (!all.length || !all.every((y) => no(pid, y))) return false;
@@ -97,7 +98,7 @@ export function whyText(
   k: string,
   avgs?: { hol: number; total: number; fair?: Map<number, Fair>; skipped?: number },
 ): string {
-  const pid = (s.guards[date] || {})[k];
+  const pid = (dayGuards(s, date) || {})[k];
   const post = postBy(s, k);
   if (!pid || !post) return '';
   const p = seatMap(s).get(pid);

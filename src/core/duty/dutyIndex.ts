@@ -8,6 +8,7 @@
 //   guards object. `NO_LOG` is the one shared empty log, so the caches stay keyed by identity.
 // Covering tests: test/rules.test.ts, test/cadre-duty.test.ts, test/epop.test.ts.
 import { cadreOn, cadreOutText } from '../people/strengthDay';
+import { liveGuards } from './liveGuards';
 import { dm, type ISODate } from '../lib/dates';
 import { cadreAbsOn, cadreOf, isEpop, personMap } from './indexes';
 import type { Guards } from '../model/dutyRules';
@@ -51,7 +52,7 @@ export function monthDuties(
   let n = 0;
   if (ds) for (const d of ds) if ((withDay || d !== date) && d.slice(0, 7) === ym) n++;
   // every duty counts (@decision Michael 26/11): a day with 2 counts 2; «Μετρά για 1» (state.dutyOnce) makes it 1 below
-  const multi = ds ? multiIndex(s.guards, s.dutyLog || NO_LOG).get(pid) : undefined;
+  const multi = ds ? multiIndex(liveGuards(s), s.dutyLog || NO_LOG).get(pid) : undefined;
   if (multi) for (const [d, k] of multi) if ((withDay || d !== date) && d.slice(0, 7) === ym) n += k - 1;
   // a cadre member: the duties of the cadre schedule count too (Michael 17/11: «μετρούν μαζί»), as in cadre/dutyRoster monthCount
   const c = pid < 0 ? cadreOf(s, pid) : undefined;
@@ -177,7 +178,7 @@ export function dutyIndex(guards: Guards, log: DutyLog = NO_LOG): Map<number, Se
 }
 
 /** `dutyIndex` of a state. */
-export const dutyIndexOf = (s: AppState) => dutyIndex(s.guards, s.dutyLog || NO_LOG);
+export const dutyIndexOf = (s: AppState) => dutyIndex(liveGuards(s), s.dutyLog || NO_LOG);
 
 // Days with 2 or more duties of the same person (unit: 2nd duty, or by hand): how many on each day. Usually empty.
 // `dutyIndex` keeps only DAYS (a Set); «Μετρά για 1» (dutyOnce.ts) and the month limit need the count too.

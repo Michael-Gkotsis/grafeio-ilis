@@ -9,6 +9,7 @@
 // Covering tests: test/analytics-query.test.ts, test/analytics-property.test.ts.
 import type { ISODate } from '../lib/dates';
 import { postBy, postsOn } from '../duty/posts';
+import { dayGuards } from '../duty/liveGuards';
 import { dutyCfgOf, serviceOf } from '../cadre/dutyCfg';
 import { KIND_NAME, type Post } from '../model/duty';
 import { everyBlock } from '../model/settingsAccess';
@@ -20,7 +21,7 @@ import type { FactRow, FieldDef, Val } from './types';
 const F = (key: string, label: string, type: FieldDef['type']): FieldDef => ({ key, label, type });
 
 function seatsOfDay(c: Ctx, d: ISODate): Post[] {
-  const g = c.s.guards[d] || {};
+  const g = dayGuards(c.s, d) || {};
   const posts = postsOn(c.s.settings, d);
   const have = new Set(posts.map((x) => x.k));
   const old = Object.keys(g)
@@ -32,7 +33,7 @@ function seatsOfDay(c: Ctx, d: ISODate): Post[] {
 function buildDuties(c: Ctx): Built {
   const rows: FactRow[] = [];
   for (const d of eachDay(c.range)) {
-    const g = c.s.guards[d] || {};
+    const g = dayGuards(c.s, d) || {};
     const day = c.day(d);
     for (const po of seatsOfDay(c, d)) {
       const pid = g[po.k];

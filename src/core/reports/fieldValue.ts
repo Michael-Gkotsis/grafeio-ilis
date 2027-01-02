@@ -20,6 +20,7 @@ import { fullName, type Person } from '../model/person';
 import type { AppState } from '../model/state';
 import type { Cadre } from '../model/cadreRecord';
 import { postBy } from '../duty/posts';
+import { dayGuards } from '../duty/liveGuards';
 import { inOutText } from '../weapons/weaponInfo';
 import { moveInCell, moveOutCell, isAuto } from '../weapons/weaponSheets';
 import { rankTxt } from '../people/ranks';
@@ -228,7 +229,7 @@ export function fieldValue(
     case 'wpos':
       return p.wpos || '';
     case 'duty':
-      return Object.entries(s.guards[d] || {})
+      return Object.entries(dayGuards(s, d) || {})
         .filter(([, pid]) => pid === p.id)
         .map(([key]) => postBy(s, key)?.label || '')
         .filter(Boolean)

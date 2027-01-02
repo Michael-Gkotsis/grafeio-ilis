@@ -6,6 +6,7 @@
 // Owner layer: core/duty (no fs, no Electron, no React); imports only from src/core.
 // Why: Nobody does the same type of service twice while someone else who is available has not done it yet.
 // Covering tests: test/rotation.test.ts, test/duty-fairness.test.ts, test/duty-fuzz*.test.ts.
+import { dayGuards } from './liveGuards';
 import { needWarn } from './needRule';
 import type { ISODate } from '../lib/dates';
 import { dutyType } from './capability';
@@ -89,7 +90,7 @@ function rotate(
   memo = new Map<string, number[]>(),
 ): Cand[] {
   if (s.rules.rotate === false || list.length < 2) return list;
-  const g = s.guards[date] || {};
+  const g = dayGuards(s, date) || {};
   const busy = new Set(Object.values(g));
   const open = postsOn(s.settings, date).filter((y) => !g[y.k] && y.k !== x.k);
   const ty = dutyType(s, x.k, x.kind);
@@ -194,7 +195,7 @@ export function candidates(
   const cmp = fairCompare(h, fairKey(s, x), date);
   // who passes the rules of the post: once per day (memo), then only the ones who did not enter today
   memo = memo || new Map();
-  const busy = new Set(Object.values(s.guards[date] || {}));
+  const busy = new Set(Object.values(dayGuards(s, date) || {}));
   const ok = new Set(allowedOn(s, date, x, people, fixed, idx, memo));
   // «Ίδια άτομα», 1st day of a period (main #526): whoever is not free on all the days goes back, first the ones who
   // stay more days (then the fairness order); and whoever would take a holiday in the period near a holiday he already

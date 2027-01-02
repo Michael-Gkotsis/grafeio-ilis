@@ -10,6 +10,7 @@
 // Covering test: test/levels-pool.test.ts.
 import { addDays, type ISODate } from '../lib/dates';
 import { postBy } from '../duty/posts';
+import { dayGuards } from '../duty/liveGuards';
 import { NONE_KEY } from '../duty/whoDoes';
 import { postTxt } from '../model/blocks';
 import { KIND_NAME } from '../model/duty';
@@ -99,7 +100,7 @@ function daysOf(from: ISODate, to: ISODate): ISODate[] {
 
 /** The duties of one company day as seatless duties: every filled seat of its guards, then its own seatless log. */
 function dayDuties(s: AppState, d: ISODate, ids: ReadonlySet<number>, index: number, name: string, selfId: string) {
-  const seats = Object.entries(s.guards[d] ?? {}).flatMap(([k, pid]): SeatlessDuty[] => {
+  const seats = Object.entries(dayGuards(s, d) ?? {}).flatMap(([k, pid]): SeatlessDuty[] => {
     if (!pid || pid <= 0 || !ids.has(pid)) return [];
     const post = postBy(s, k);
     return [{ pid: remapPid(index, pid), kind: post?.kind ?? 'other', l: (post ? postTxt(post) : k) + ' · ' + name }];

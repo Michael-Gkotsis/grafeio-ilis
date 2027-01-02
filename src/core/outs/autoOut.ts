@@ -11,6 +11,7 @@
 // Why: calculated, not saved: a leave, ΣΤΕΠ or a duty swap added later changes the exit holders at once, there are no
 //   stale rows, no new data and «Όχι» gives back the app exactly as before. Unit mode only, off by default.
 // Covering tests: test/auto-out.test.ts, test/auto-out-ui.test.ts, test/auto-out-cal.test.ts.
+import { dayGuards } from '../duty/liveGuards';
 import { addDays, type ISODate } from '../lib/dates';
 import { TYPES, type Status } from '../model/status';
 import type { Person } from '../model/person';
@@ -47,7 +48,7 @@ export const isStay = (s: Pick<AppState, 'outStay'>, d: ISODate, pid: number): b
 
 // The day has duties: at least one seat filled or one duty without seat from Excel (Michael, E5).
 const filled = (s: AppState, d: ISODate): boolean =>
-  Object.values(s.guards[d] || {}).some((v) => v != null) || !!s.dutyLog?.[d]?.length;
+  Object.values(dayGuards(s, d) || {}).some((v) => v != null) || !!s.dutyLog?.[d]?.length;
 /** The state of day `d` for the automatic exit holders. */
 export function autoDayState(s: AppState, d: ISODate): AutoDayState {
   const from = autoFromOf(s);
@@ -65,7 +66,7 @@ const hhmm = (m: number) =>
  */
 export function dutyEndsAfterOut(s: AppState, d: ISODate): Map<number, number> {
   const r = new Map<number, number>();
-  const g = s.guards[addDays(d, -1)];
+  const g = dayGuards(s, addDays(d, -1));
   if (!g) return r;
   const out = 1440 + outMinOn(s, d);
   for (const k in g) {

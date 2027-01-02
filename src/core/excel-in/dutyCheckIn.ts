@@ -20,6 +20,7 @@ import { withUnit } from './dutyUnit';
 import { isUnit } from '../model/mode';
 import type { RawSheet } from './roster';
 import { postBy } from '../duty/posts';
+import { dayGuards } from '../duty/liveGuards';
 import { aboveText } from '../duty/fromAbove';
 import { seatMap } from '../duty/indexes';
 import type { SourceBinding } from '../model/bindings';
@@ -89,10 +90,11 @@ const secondSeat = (s: AppState, cells: DutyCell[], seats: string[], taken: Set<
  * `seen`: «day|person» that the app had already seen in the Excel (read or write).
  */
 export function mergeDuties(s: AppState, d: ISODate, cells: DutyCell[], seen?: Set<string>): DutyMerge {
-  const g0 = s.guards[d] || {};
+  const g0 = dayGuards(s, d) || {};
+  const kept = s.guards[d] || {}; // with the seats of another set, which stay stored
   const log0 = s.dutyLog?.[d] || [];
   const out: DutyMerge = {
-    day: { seats: { ...g0 }, seatless: log0.map((e) => ({ ...e })) },
+    day: { seats: { ...kept }, seatless: log0.map((e) => ({ ...e })) },
     adds: [],
     differ: [],
     gone: [],
@@ -105,7 +107,7 @@ export function mergeDuties(s: AppState, d: ISODate, cells: DutyCell[], seen?: S
     out.dup = dup.map((l) => ({ raw: l[0].raw, pids: l.map((e) => e.pid) }));
     return out;
   }
-  const taken = new Set(Object.keys(g0));
+  const taken = new Set(Object.keys(kept));
   for (const e of cells) {
     const seats = Object.keys(g0).filter((k) => g0[k] === e.pid);
     const sl = log0.filter((x) => x.pid === e.pid);
@@ -154,7 +156,7 @@ export function mergeDuties(s: AppState, d: ISODate, cells: DutyCell[], seen?: S
         pid: e.pid,
         kind: e.kind,
         label: dutyLabel(s, undefined, e.kind, e.t),
-        ...(e.k ? { by: g0[e.k] } : {}),
+        ...(e.k ? { by: kept[e.k] } : {}),
       });
     }
   }
@@ -306,7 +308,7 @@ export function planDuties(
     }
     cells.forEach((c) => keys.add(dkey(d, c.pid)));
     const has = new Set(cells.map((c) => c.pid));
-    const g = s.guards[d] || {};
+    const g = dayGuards(s, d) || {};
     const extra = [
       ...Object.keys(g).map((k) => ({ pid: g[k], label: dutyLabel(s, k, postBy(s, k)?.kind || 'other') })),
       ...(s.dutyLog?.[d] || []).map((e) => ({ pid: e.pid, label: e.x ? aboveText(e) : dutyLabel(s, undefined, e.kind, e.t) })),

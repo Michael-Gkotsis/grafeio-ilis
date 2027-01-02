@@ -23,6 +23,7 @@ import type { Settings } from '../model/settings';
 import { emptyState, type AppState } from '../model/state';
 import type { Status } from '../model/status';
 import { hkRowList, svcAbsent, svcColOf } from '../people/hkRows';
+import { liveGuards } from '../duty/liveGuards';
 import { DEFAULT_HK_TIME } from '../duty/statuses';
 import { cadreRowOf } from '../people/rankSide';
 import { dutiesOf } from './joinDuties';
@@ -130,7 +131,7 @@ function addNumbers(out: AppState, state: AppState, names: OfficeLists): Record<
   const st = state.settings;
   const joined = out.joined!;
   joined.svcAway ||= allBlocks(st).some((b) => svcAbsent(svcColOf(b.kind, b.hkCol, st.lists), st.lists));
-  for (const [d, g] of Object.entries(state.guards)) joined.seats[d] = (joined.seats[d] ?? 0) + Object.keys(g).length;
+  for (const [d, g] of Object.entries(liveGuards(state))) joined.seats[d] = (joined.seats[d] ?? 0) + Object.keys(g).length;
   const typed: Record<string, number> = {};
   if ((state.cadreList ?? []).some((c) => c.active)) return typed;
   for (const r of hkRowList(st.lists)) {

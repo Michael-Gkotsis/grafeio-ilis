@@ -5,18 +5,19 @@
 // Owner layer: core/duty (no fs, no Electron, no React).
 // Why: the fill takes the seats one by one in the order of the form, so without this the man with the least weight gets
 //   the first seat of the list, not the heavy one. Nothing runs when the weights do not count.
-// Covering test: test/duty-weight.test.ts.
+// Covering tests: test/duty-weight.test.ts, test/weight-exchange-hours.test.ts.
 import type { ISODate } from '../lib/dates';
 import type { Post } from '../model/duty';
 import type { AppState } from '../model/state';
 import { live } from '../people/kinds';
-import { guardUnavailable } from './dutyCheck';
+import { alreadyOn, guardUnavailable } from './dutyCheck';
 import { weightsOf } from './dutyWeight';
 import { lastResort, statusWarn } from './leaveHours';
 import { needWarn } from './needRule';
 import type { Fair } from './fairness';
 import { isHol } from './holidays';
 import { isUnarmed, skBar, strictOnly } from './strictUnarmed';
+import { duringSecondPass } from './twoPerDay';
 
 /**
  * Exchanges two seats of `mine` while the man on the heavier one has more weight than the man on the lighter one (on a
@@ -42,12 +43,15 @@ export function balanceWeights(
     if (!A || !B) return false;
     return ((h && A.loadHol! - B.loadHol!) || A.load! - B.load!) > 0;
   };
-  // a reason he has on his own seat too is about the day, not the seat (e.g. everybody had a holiday duty last week and
-  // the fill took them all the same): it does not stop an exchange
-  const barred = (work: AppState, pid: number, x: Post, own: Post) => {
-    const why = guardUnavailable(work, date, pid, x.k, idx);
-    return !!why && why !== guardUnavailable(work, date, pid, own.k, idx);
-  };
+  // A reason he has on his own seat too is about the day, not the seat (e.g. everybody had a holiday duty last week and
+  // the fill took them all the same): it does not stop an exchange. The hours of a second duty are always strict: the
+  // same words («Ήδη …») can stand for another overlap.
+  const barred = (work: AppState, pid: number, x: Post, own: Post) =>
+    duringSecondPass(() => {
+      const why = guardUnavailable(work, date, pid, x.k, idx);
+      if (!why) return false;
+      return !!alreadyOn(work, date, pid, x.k) || why !== guardUnavailable(work, date, pid, own.k, idx);
+    });
   const can = (work: AppState, pid: number, x: Post, own: Post) =>
     !barred(work, pid, x, own) &&
     !lastResort(live(s), date, pid, x, s.settings.lists) &&

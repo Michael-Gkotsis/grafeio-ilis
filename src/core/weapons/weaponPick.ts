@@ -8,6 +8,7 @@
 // Why: the screen «Έξοδος όπλων» selects many people at once, and the same rules say who is taken and who is left out
 //   (no number, already out, out of force), with a message for the ones that were skipped.
 // Covering tests: test/weapons.test.ts, test/weaponView.test.ts.
+import { dayGuards } from '../duty/liveGuards';
 import type { ISODate } from '../lib/dates';
 import { blocksOf } from '../model/settingsAccess';
 import type { AppState } from '../model/state';
@@ -110,7 +111,7 @@ export function dutyPicks(s: Pick<AppState, 'guards' | 'dutyLog' | 'settings'>, 
     if (!x) by.set(block, (x = { block, name: blocks.find((b) => b.id === block)?.name || block, armed, pids: [] }));
     if (!x.pids.includes(pid)) x.pids.push(pid);
   };
-  const g = s.guards?.[d] || {};
+  const g = dayGuards(s, d) || {};
   for (const k in g) {
     const x = postBy(s as AppState, k);
     if (x && g[k] != null && !(x.armed && looseNoWeapon(s as AppState, d, g[k], x))) add(x.block, x.armed, g[k]);

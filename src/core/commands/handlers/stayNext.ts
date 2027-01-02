@@ -2,7 +2,7 @@
 //
 // Purpose: `handleStayNext`: fills only the empty seats of a «Ίδια άτομα» duty on the 1st day of its next period
 //   (fairness order, first whoever is free on all the days, look-ahead of the month), then puts the same person on
-//   the empty days of the period where he is free. A seat with a person does not change, unless `replace` (R3-2, PR 2.4):
+//   the empty days of the period where every hard rule lets him. A seat with a person does not change, unless `replace` (R3-2, PR 2.4):
 //   then a day that holds another man where the new one is free gets the new one (the screen asked first). `stayClashes`
 //   lists those days. One undo.
 // Does NOT: change a seat by hand (command `assign` with `toEnd`) or fill other duties.
@@ -15,6 +15,8 @@ import { personMap } from '../../duty/indexes';
 import { blocksOf } from '../../model/settingsAccess';
 import type { AppState } from '../../model/state';
 import { fillDay } from '../../duty/autofill';
+import { guardUnavailable } from '../../duty/dutyCheck';
+import { withoutLimit } from '../../duty/dutyLimit';
 import { postsOn } from '../../duty/posts';
 import { stayPos } from '../../duty/stay';
 import { stayFree } from '../../duty/stayFree';
@@ -60,26 +62,31 @@ function handle(s: AppState, c: CommandOf<'stayNext'>, ctx: Ctx): { result: Resu
   let put = 0;
   let days = 0;
   const kept: string[] = [];
+  const empty: string[] = [];
   const clash: StayClash[] = [];
   const pm = personMap(s.people);
   const nameOf = (id: number) => (pm.get(id) ? shortName(pm.get(id)!) : '?');
   for (const x of posts) {
     const pid = only.has(x.k) ? r.guards[c.date]?.[x.k] : 0;
-    if (!pid) continue;
+    if (!pid) {
+      if (only.has(x.k)) empty.push(x.label);
+      continue;
+    }
     put++;
-    const f = stayFree(next, x, c.date, pid);
-    for (let i = 1; i < f.days.length; i++) {
-      const holder = next.guards[f.days[i]]?.[x.k];
-      if (f.free[i] && !holder) {
-        next = setGuard(next, f.days[i], x.k, pid);
-        days++;
-      } else if (holder && holder !== pid && f.free[i] && c.replace) {
-        // R3-2: the screen asked; the day goes to the new man
-        clash.push({ date: f.days[i], from: nameOf(holder), to: nameOf(pid) });
-        next = setGuard(next, f.days[i], x.k, pid);
-      } else if (holder !== pid)
+    for (const d of stayFree(next, x, c.date, pid).days.slice(1)) {
+      const holder = next.guards[d]?.[x.k];
+      if (holder === pid) continue;
+      // every hard rule of the seat, on the calendar with the days already given (no rest rule inside the period);
+      // only the limit of duties is waived for the team, as the fill does (@decision Michael, P-196 b)
+      const why = withoutLimit(() => guardUnavailable(next, d, pid, x.k));
+      if (!why && (!holder || c.replace)) {
+        // R3-2: a day of another man changes only after the screen asked
+        if (holder) clash.push({ date: d, from: nameOf(holder), to: nameOf(pid) });
+        else days++;
+        next = setGuard(next, d, x.k, pid);
+      } else
         // P-196: a day that stays as it was is named with the reason (a name set by hand is not changed here)
-        kept.push(dm(f.days[i]) + ' (' + (f.why[i] || 'το κρατά ' + shortName(pm.get(holder!)!)) + ')');
+        kept.push(dm(d) + ' (' + (why || 'το κρατά ' + nameOf(holder!)) + ')');
     }
   }
   if (!put)
@@ -97,6 +104,7 @@ function handle(s: AppState, c: CommandOf<'stayNext'>, ctx: Ctx): { result: Resu
       (put === 1 ? ' θέση' : ' θέσεις') +
       (days ? ' και ' + days + (days === 1 ? ' μέρα' : ' μέρες') + ' της περιόδου' : '') +
       (clash.length ? '. Άλλαξαν ' + clash.map((x) => dm(x.date) + ' (' + x.from + ')').join(', ') : '') +
+      (empty.length ? '. Έμειναν κενές: ' + empty.join(', ') : '') +
       (kept.length ? '. Δεν άλλαξαν ' + kept.join(', ') : '') +
       (r.warn.length ? '. Χωρίς άλλη επιλογή: ' + r.warn.join('· ') : ''),
     files: ['Υπηρεσίες ' + dm(c.date), 'Έλεγχος υπηρεσιών'],
