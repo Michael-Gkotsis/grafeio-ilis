@@ -119,7 +119,8 @@ export function serviceSeats(settings: Settings, id: string): Post[] {
   const now = linkPosts(link, postsOf(settings));
   const posts = now.length ? now : linkPosts(link, allPosts(settings));
   const alias = seatAlias(settings, settings.phase);
-  return posts.filter((p) => !(p.of && alias.has(p.k)));
+  // a deleted first version is not listed, so the seats of the newer one stand for themselves
+  return posts.filter((p) => !(p.of && posts.some((q) => q.k === alias.get(p.k))));
 }
 
 /** The text of one seat: its code and its hours. */

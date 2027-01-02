@@ -8,7 +8,7 @@
 // Covering test: test/camp-links.test.ts.
 import { dutyCfgOf } from '../cadre/dutyCfg';
 import { blocksOf, phaseList } from '../model/settingsAccess';
-import type { Post } from '../model/duty';
+import type { BlockDef, Post } from '../model/duty';
 import type { Settings } from '../model/settings';
 import type { CampLink } from './types';
 
@@ -26,16 +26,31 @@ export function campChoices(settings: Settings): CampChoice[] {
   const sets = phaseList(settings);
   const now = sets.filter((x) => x.id === settings.phase);
   const svc = [...now, ...sets.filter((x) => x.id !== settings.phase)].flatMap((set) =>
-    (blocksOf(settings, set.id) ?? []).flatMap((b): CampChoice[] => {
-      if (b.hidden || b.of || seen.has(b.id)) return [];
-      seen.add(b.id);
-      return [{ t: 'svc', id: b.id, name: b.name, ...(set.id !== settings.phase && { set: set.name }) }];
+    liveServices(blocksOf(settings, set.id) ?? []).flatMap(({ id, name }): CampChoice[] => {
+      if (seen.has(id)) return [];
+      seen.add(id);
+      return [{ t: 'svc', id, name, ...(set.id !== settings.phase && { set: set.name }) }];
     }),
   );
   const cadre = dutyCfgOf(settings).groups.flatMap((g) =>
     g.services.map((s): CampChoice => ({ t: 'cadre', id: s.id, name: s.name })),
   );
   return [...svc, ...cadre];
+}
+
+/**
+ * The services of one set that can be ticked, each under the id of its first version. The first version speaks for the
+ * service; when it is deleted, the newest version that is left does.
+ */
+function liveServices(blocks: readonly BlockDef[]): { id: string; name: string }[] {
+  return blocks.flatMap((b) => {
+    if (b.hidden) return [];
+    if (!b.of) return [{ id: b.id, name: b.name }];
+    const first = blocks.find((x) => x.id === b.of);
+    if (first && !first.gone) return [];
+    const newest = blocks.filter((x) => x.of === b.of && !x.hidden).at(-1);
+    return newest === b ? [{ id: b.of, name: b.name }] : [];
+  });
 }
 
 /** True when a link is this choice. */

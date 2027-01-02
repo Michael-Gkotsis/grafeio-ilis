@@ -1,7 +1,7 @@
 // «Νέα ΕΣΣΟ…», step «Ποιοι μένουν;»: what the men who stay keep (PR 2.2, P-245).
 //
-// Purpose: `stayData` (the part of the old state that belongs to the men who stay: record, states, seats, caps, notes,
-//   duties of the month, exits, weapons held).
+// Purpose: `stayData` (the part of the old state that belongs to the men who stay: record, states, seats, notes,
+//   exits, weapons held; the duty data by number, also of the cadre, is dutyKeep.ts).
 // Does NOT: archive anything (src/main), choose the men (the wizard), or keep the cadre (`freshState` does that).
 // Owner layer: core/esso (pure: no fs, no Electron, no React); imported by `esso.ts`, so it imports nothing of core/commands.
 // Why: 61 of 181 men stay in a centre; before this they came back as new men with no weapons, duties or notes (P-245).
@@ -61,20 +61,8 @@ export function stayData(s: AppState, stay: ReadonlySet<number>): Partial<AppSta
     people: s.people.filter((p) => ids.has(p.id)),
     statuses: s.statuses.filter((x) => has(x.pid)),
     guards: stayGuards(s.guards, ids),
-    caps: only(s.caps, ids),
-    baseline: only(s.baseline, ids),
-    dutyHand: Object.fromEntries(
-      Object.entries(s.dutyHand || {})
-        .map(([m, r]) => [m, only(r, ids)] as const)
-        .filter(([, r]) => Object.keys(r).length),
-    ),
     requests: s.requests.filter((r) => has(r.pid)),
     notes: stayNotes(s.notes, ids),
-    dutyLog: Object.fromEntries(
-      Object.entries(s.dutyLog || {})
-        .map(([d, l]) => [d, l.filter((x) => has(x.pid))] as const)
-        .filter(([, l]) => l.length),
-    ),
     weaponLog: (s.weaponLog || []).filter((w) => has(w.pid)),
     dutyOnce: Object.fromEntries(
       Object.entries(s.dutyOnce || {})
