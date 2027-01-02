@@ -25,7 +25,7 @@ export const ExcelSheet = memo(function ExcelSheet({ model, fileName, sheetName,
   const flash = useSheetFlash(model, fileName, sheetName);
   const letters = columnLetters(model.cols);
   const { fit, set, box, natural, z } = useFitZoom(model);
-  const { vis, heights, io, big, nc, rowH } = useChunks(model);
+  const { vis, io, big, nc, rowH } = useChunks(model);
   const body = big ? (
     Array.from({ length: nc }, (_, i) => {
       const rows = model.rows.slice(i * CHUNK, (i + 1) * CHUNK);
@@ -42,7 +42,6 @@ export const ExcelSheet = memo(function ExcelSheet({ model, fileName, sheetName,
           flash={flash.rows}
           gen={flash.gen}
           io={io}
-          heights={heights}
         />
       );
     })

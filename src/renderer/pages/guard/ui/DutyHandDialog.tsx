@@ -1,5 +1,5 @@
 // The «Υπηρεσίες του μήνα με το χέρι» dialog (Υπηρεσίες › Έλεγχος, «✎ Γράψε με το χέρι…»; Ctrl+K).
-// Purpose: `DutyHandDialog`: the month, the name search, the grid (one HandRow per person) and the buttons.
+// Purpose: `DutyHandDialog`: the month, the name search, the grid (HandGrid.tsx) and the buttons.
 // Does NOT: hold the draft or save (model/useDutyHand.ts) or decide the value of a cell (model/handView.ts).
 // Owner layer: renderer/pages/guard. Why: port of main #420 (@decision Michael 27/11) in the rewrite design: the
 //   shared Dialog, Select and Button, BEM classes in dutyHand.css. The user writes the TOTAL of the month per duty; the
@@ -9,8 +9,8 @@ import { dutyShows } from '../../../shared/lib/dutyShows';
 import { useStore } from '../../../shared/model';
 import { Button, Dialog, Select } from '../../../shared/ui';
 import { useDutyHand, type DutyHand } from '../model/useDutyHand';
-import { handGrid, HandRow } from './HandRow';
-import { monthName, softLabel } from '../model/handView';
+import { HandGrid } from './HandGrid';
+import { monthName } from '../model/handView';
 
 /** Props of {@link DutyHandDialog}. */
 export interface DutyHandDialogProps {
@@ -82,25 +82,7 @@ export function DutyHandDialog({ ym, onClose }: DutyHandDialogProps) {
         Όλα τα άτομα είναι σε έναν πίνακα: γράψε και πάτα Tab για το επόμενο κουτί, και μετά μία φορά «Αποθήκευση». Όσες
         γράψει η εφαρμογή μετά την αποθήκευση προστίθενται.
       </p>
-      <div className="hand" key={H.ym + ':' + H.gen}>
-        <div className="hand__head" style={handGrid(H.cols.length)}>
-          <span>Ονοματεπώνυμο</span>
-          {H.cols.map((c) => (
-            <span key={c.key} data-tip={c.label}>
-              {softLabel(c.label)}
-            </span>
-          ))}
-          <span>Από αυτές ΣΚ/αργία</span>
-          <span>
-            <span data-tip="Όλες οι υπηρεσίες του μήνα μαζί: ό,τι έχει η εφαρμογή με ημερομηνία και ό,τι έγραψες. Το «ΣΚ/αργία» δεν προστίθεται, είναι μέρος τους.">
-              Σύνολο μήνα
-            </span>
-          </span>
-        </div>
-        {H.shown.map((r, i) => (
-          <HandRow key={r.p.id} r={r} ri={i} cols={H.cols} draft={H.draft} onEdit={H.onEdit} noCadre={!cadre} />
-        ))}
-      </div>
+      <HandGrid key={H.ym + ':' + H.gen} H={H} noCadre={!cadre} />
       <p className="note hand-dlg__keys">
         Enter ή ↓ κάτω · Tab ή → δεξιά · ↑ ← πίσω · γράψε ψηφίο για να αλλάξει η τιμή · Del = 0. Οι αριθμοί μετρούν στη
         σειρά δικαιοσύνης και στα όρια· δεν αλλάζει κανένα Excel.

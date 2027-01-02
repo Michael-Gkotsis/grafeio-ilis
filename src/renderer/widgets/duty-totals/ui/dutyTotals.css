@@ -52,6 +52,11 @@
   border-color: var(--primary);
   font-weight: 700;
 }
+/* not inherited: the height is set after the table is in, and only the box needs a new style then, not every cell */
+@property --dtot-h {
+  syntax: "*";
+  inherits: false;
+}
 .dtot__box {
   overflow: auto;
   max-height: var(--dtot-h, max(200px, calc(100vh - 412px)));

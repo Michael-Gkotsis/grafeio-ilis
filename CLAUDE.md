@@ -491,7 +491,7 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
 - «Υπηρεσίες του μήνα με το χέρι» (the user writes the TOTAL of a month per duty; state.dutyHand, kv «dutyHand»; never in an Excel
   or Word): the extra over what the app has with a date is `core/duty/dutyHand.ts` (added in `dutyStats.withHand`, `fairness.addHand`,
   `dutyIndex.monthDuties`), the command `setDutyHand` in `core/commands/handlers/dutyHand.ts`, the grid `pages/guard/ui/DutyHandDialog.tsx`
-  + `HandRow.tsx` with its rules in `pages/guard/model/handView.ts`.
+  + `HandGrid.tsx` (draws only the rows near the scroll place, `model/handParts.ts`) + `HandRow.tsx` with its rules in `pages/guard/model/handView.ts`.
 - «Λειτουργίες» (was «Οθόνες και καρτέλες», main #421; a closed function leaves the app, the data stays, the papers come out as before): the stored form and the screen rules are `renderer/shared/lib/shown.ts` (`SCREEN_TABLE`; menus,
   tabs, Ctrl+K, «Σήμερα» and the settings search read `isShown` / `shownTabs` / `pickTab`); `settings.hide` keeps main's list working through `fromMain` and the marker `@2`. Which function a thing belongs to is ONE file, `renderer/shared/lib/functions.ts`
   (`fnShown(st, fn, side)` = may the page speak about it; in the view of another office it follows the functions of the OWN office (`scopeHide(own)`, `isOpen`), a link or button there also asks `isShown`; `sidesOf` = soldiers / cadre on the mixed screens, `statusFn` / `cadreAbsFn`, the five set-ups `SETUPS`, `fnNext`, `closesWith`); no page decides by itself (@decision Michael 23/12). The page `pages/settings/ui/screens/`
