@@ -14,7 +14,7 @@ import { Legend } from './Legend';
 function NightLegend({ plan, night }: { plan: RoomPlan; night: NonNullable<ReturnType<typeof useNight>> }) {
   const { state } = useStore();
   const here = new Set(
-    roomIndex(state)
+    roomIndex(state, { day: night.day, settings: state.settings })
       .slots.filter((at) => at.bed && at.plan.id === plan.id)
       .map((at) => {
         if (at.live.length) return nightState(night.at(at.live[0]));

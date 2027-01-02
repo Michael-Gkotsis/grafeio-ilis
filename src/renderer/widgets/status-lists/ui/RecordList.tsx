@@ -21,7 +21,7 @@ import { fnShown, sidesOf } from '../../../shared/lib/functions';
 import { openDef } from '../../../shared/lib/openSide';
 import type { ListExtras } from '../../../shared/lib/listExtras';
 import { Badge, Button, DateBar, Dialog, PageHeader, Segmented, Strip } from '../../../shared/ui';
-import { detailTxt, emptyTxt, punByTxt, skipTxt } from '../model/view';
+import { detailTxt, emptyTxt, nowTabLabel, punByTxt, skipTxt } from '../model/view';
 import { useRecordList, type RecordListModel } from '../model/useRecordList';
 import { PunTextDialog } from './PunTextDialog';
 
@@ -42,7 +42,7 @@ const segmented = (
 
 /** Header, tab switch and (for «Μεταβολές ημέρας») the day bar. */
 function recordHead(m: RecordListModel) {
-  const { mode, state, nav, today, tab, hasNotes, nMed, nNote, nPun, chDay, y, listsTab } = m;
+  const { mode, state, nav, today, tab, hasNotes, nMed, nMedLater, nNote, nPun, nPunLater, chDay, y, listsTab } = m;
   const sides = sidesOf(state.settings);
   const cadreOnly = sides === 'c';
   return mode === 'med' ? (
@@ -55,7 +55,7 @@ function recordHead(m: RecordListModel) {
           listsTab ? LISTS_TAB : cadreOnly ? 'med' : tab,
           (v) => nav.set({ recTab: v }),
           openTabs('med', sides, [
-            { value: 'med', label: 'Ισχύουν τώρα (' + nMed + ')', tip: 'Όσα ισχύουν τώρα' },
+            { value: 'med', label: nowTabLabel(nMed, nMedLater), tip: 'Όσα ισχύουν τώρα' },
             { value: 'changes', label: 'Αλλαγές της μέρας', tip: 'Όσα ξεκινούν ή λήγουν τη μέρα που διαλέγεις' },
             { value: 'expired', label: 'Έχουν λήξει', tip: 'Όσα έληξαν τις τελευταίες 14 μέρες' },
             ...(hasNotes
@@ -99,7 +99,7 @@ function recordHead(m: RecordListModel) {
           listsTab ? LISTS_TAB : cadreOnly ? 'pun' : tab,
           (v) => nav.set({ punTab: v }),
           openTabs('pun', sides, [
-            { value: 'pun', label: 'Ισχύουν τώρα (' + nPun + ')', tip: 'Όσες ισχύουν τώρα' },
+            { value: 'pun', label: nowTabLabel(nPun, nPunLater), tip: 'Όσες ισχύουν τώρα' },
             { value: 'expired', label: 'Έχουν λήξει', tip: 'Όσες έληξαν τις τελευταίες 14 μέρες' },
             { value: 'allpun', label: 'Όλες', tip: 'Όλες οι ποινές, με αναζήτηση' },
             { value: LISTS_TAB, label: 'Λίστες', tip: 'Τα είδη ποινής: ποια υπάρχουν και πώς μετρά το καθένα' },
@@ -134,14 +134,14 @@ function recordSearch(m: RecordListModel) {
 
 /** ΕΥ, ΕΑ, ΕΟ, ΣΤΕΠ… chips with how many people have each one (only when there is more than one kind). */
 function medFilters(m: RecordListModel) {
-  const { tab, medCnt, nMed, medF, nav } = m;
+  const { tab, medCnt, nMed, nMedLater, medF, nav } = m;
   return (
     tab === 'med' &&
     medCnt.length > 1 && (
       <div className="filters">
         <Strip role="group" aria-label="Είδος ιατρικού">
           {[
-            ['', 'Όλα', nMed] as [string, string, number],
+            ['', 'Όλα', nMed + nMedLater] as [string, string, number],
             ...medCnt.map(([l, n]) => [l, l, n] as [string, string, number]),
           ].map(([k, l, n]) => (
             <button

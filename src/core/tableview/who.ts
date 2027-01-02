@@ -8,7 +8,7 @@
 import type { AppState } from '../model/state';
 import type { Person } from '../model/person';
 import { colById } from './catalogue';
-import { colDefs, membersCell } from './cells';
+import { colDefs, membersCell, wholeOffice } from './cells';
 import { testsOf } from './filter';
 import { shapeTable } from './shape';
 import { Ctx } from './ctx';
@@ -110,12 +110,16 @@ function staying(c: Ctx, def: TableDef, rowCols: ColDef[], rowKey: string, t: Ta
   return { ...t, members: t.kind === 'total' ? shaped.men : (shaped.lines.get(rowKey) ?? []) };
 }
 
-function listed(c: Ctx, col: ColDef, t: Target): Listed | null {
+/** The soldiers a day list is cut to: null = everybody of the day (`wholeOffice`). */
+const dayMembers = (c: Ctx, by: TableDef['row']['by'], t: Target): Person[] | null =>
+  wholeOffice(c, by, t.kind, t.members) ? null : t.members;
+
+function listed(c: Ctx, by: TableDef['row']['by'], col: ColDef, t: Target): Listed | null {
   if (col.day) {
     if (t.kind === 'person') return null;
     if (blindOn(c, col.id, t.day ?? c.period.ref) || (c.counted && t.members && blindAmong(col.id, t.members)))
       return null;
-    return dayList(c, col, t.day ?? c.period.ref, t.members);
+    return dayList(c, col, t.day ?? c.period.ref, dayMembers(c, by, t));
   }
   if (t.kind === 'day') return null;
   if (t.person) return perList(c, col, t.person);
@@ -184,8 +188,8 @@ export function whoList(s: AppState, stored: TableDef, rowKey: string, colId: st
   const l =
     t &&
     (splits(def, colId) && col.day && (t.kind === 'group' || t.kind === 'office' || t.kind === 'total')
-      ? foldList(c, col, periodDays(period, when), t.members)
-      : listed(c, col, t));
+      ? foldList(c, col, periodDays(period, when), dayMembers(c, def.row.by, t))
+      : listed(c, def.row.by, col, t));
   if (!t || !l) return fail(NO_MEN);
   return answered(col, t.title, l);
 }

@@ -61,10 +61,13 @@ export function RoomPicture({
   const S = useScale(box, plan.w, plan.h);
   const framed = useFramed(plan, room);
   const { mode } = room;
-  const night = useNight()?.at;
+  const night = useNight();
   const faceOf = useMemo(
-    () => facesOf(state, plan, { lit: litIn(mode, plan.kind), night }),
-    [state.people, state.cadreList, plan, mode, night],
+    () => {
+      const on = night ? { day: night.day, settings: state.settings } : undefined;
+      return facesOf(state, plan, { lit: litIn(mode, plan.kind), night: night?.at, on });
+    },
+    [state.people, state.cadreList, state.settings, plan, mode, night],
   );
   const render = useMemo(() => roomRender({ faceOf, press: true }), [faceOf]);
   const down = (e: PointerEvent) => {

@@ -45,7 +45,7 @@ export function useRecordList(mode: 'med' | 'pun', kind?: string) {
     return kind && tab === mode ? rows.filter((s) => statusLbl(s, nl) === kind) : rows;
   }, [state.statuses, nl, tab, today, dpq, medF, mode, now, chDay, kind]);
   const medCnt = useMemo(() => medCounts(state, pm, today, now), [state.statuses, today, state.settings.lists, now]);
-  const { nMed, nNote, nPun } = recordCounts(state, pm, today, now, hasNotes);
+  const { nMed, nMedLater, nNote, nPun, nPunLater } = recordCounts(state, pm, today, now, hasNotes);
   const [stop, setStop] = useState<Status | null>(null);
   const [end, setEnd] = useState<Status | null>(null);
   const [txt, setTxt] = useState<Status | null>(null);
@@ -73,8 +73,10 @@ export function useRecordList(mode: 'med' | 'pun', kind?: string) {
     list,
     medCnt,
     nMed,
+    nMedLater,
     nNote,
     nPun,
+    nPunLater,
     stop,
     setStop,
     end,

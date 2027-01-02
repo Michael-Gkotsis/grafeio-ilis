@@ -221,7 +221,7 @@ export function outHeldBy(
   pid: number,
   d: ISODate,
   m: number,
-): { st: Status; r: Ret | null } | null | undefined {
+): { st: Status; r: Ret | null; day?: ISODate } | null | undefined {
   const own = awayOn(s, pid, d),
     outs = own.filter(hasOut);
   if (outs.length) {
@@ -247,7 +247,7 @@ export function outHeldBy(
     const o = awayOn(s, pid, x).find(hasOut);
     if (o) {
       const r = returnOf(s, pid, x);
-      if (gone(r, d, m)) return { st: o, r };
+      if (gone(r, d, m)) return { st: o, r, day: x };
     }
   }
   return null;
@@ -286,15 +286,14 @@ export function outHeld(s: AppState, pid: number, d: ISODate, m: number): Status
 export const awayAt = (s: AppState, pid: number, d: ISODate, time: string): boolean => !!outHeld(s, pid, d, mins(time));
 
 /**
- * Still absent from an out / ΔΝ of an older day without a status of his own on day `d`, because the correction of the
- * office says «returns later» or «does not return»: at the out start of `d` he is outside. He is not a stay-in; he is
- * in the Εξοδούχοι with the out / ΔΝ of his day. With a duty on day `d` he is inside (the duty counts above the
- * correction).
+ * Still out from an older out / ΔΝ at the out start of day `d`, with no status of his own, because the correction says
+ * «returns later» or «does not return». Not a stay-in: he is in the Εξοδούχοι. With a duty on `d` he is inside.
  */
-export function stillOut(s: AppState, pid: number, d: ISODate): { st: Status; r: Ret } | null {
-  if (!s.backFix?.length || awayOn(s, pid, d).length || postOf(s, d, pid)) return null;
+export function stillOut(s: AppState, pid: number, d: ISODate): { st: Status; r: Ret; day?: ISODate } | null {
+  // hot path (the duty rules ask it): only a man with a correction of his own can be still out
+  if (!s.backFix?.some((f) => f.pid === pid) || awayOn(s, pid, d).length || postOf(s, d, pid)) return null;
   const h = outHeldBy(s, pid, d, mins(dayTimes(s, d).out));
-  return h && h.r?.fix ? { st: h.st, r: h.r } : null;
+  return h && h.r?.fix ? { st: h.st, r: h.r, ...(h.day ? { day: h.day } : {}) } : null;
 }
 
 /**
@@ -314,6 +313,7 @@ export interface Back {
   p: Person;
   st: Status;
   r: Ret;
+  exit?: ISODate; // the day of an older exit (`stillOut`)
 }
 
 /**
@@ -388,6 +388,8 @@ export function returnsOn(s: AppState, d: ISODate): Back[] {
   const out: Back[] = [];
   for (const p of strengthOn(s, d)) {
     const now = awayOn(s, p.id, d);
+    const held = now.length ? null : stillOut(s, p.id, d);
+    if (held) out.push({ p, st: held.st, r: held.r, exit: held.day });
     if (!now.length) continue;
     out.push({ p, st: now.find((y) => !hasOut(y)) || now[0], r: returnOf(s, p.id, d) || leaveBack(s, p.id, d) });
   }

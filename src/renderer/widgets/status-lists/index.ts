@@ -2,4 +2,4 @@
 export { LeavesTab, type LeavesTabProps } from './ui/LeavesTab';
 export { PunTextDialog, type PunTextDialogProps } from './ui/PunTextDialog';
 export { RecordList, type RecordListProps } from './ui/RecordList';
-export { leftTxt, recordCounts } from './model/view';
+export { inStrength, leftTxt, recordCounts } from './model/view';

@@ -31,6 +31,7 @@ import type { AppState } from '../model/state';
 import { coversDay } from '../model/status';
 import { live, statusLbl } from '../people/kinds';
 import { leavingBlock } from '../people/leaving';
+import { stillOut } from '../outs/returns';
 import { hasTimes } from '../statuses/hours';
 import { statNoOut } from '../statuses/stat';
 
@@ -46,6 +47,8 @@ export function ruleBlock(
   if (pid > 0 && k && cadreOnlyOf(s.settings).has(k)) return 'Υπηρεσία μόνο για στελέχη';
   const leaving = leavingBlock(s, date, pid); // a planned departure (unit): from its day he is not in the strength
   if (leaving) return leaving;
+  // out since an older day: the correction of the office says he comes back later, or not at all
+  if (stillOut(s, pid, date)) return 'Δεν έχει γυρίσει από έξοδο';
   const lim = monthBlock(s, date, pid, idx);
   if (lim) return lim;
   const c = pid < 0 ? cadreOf(s, pid) : undefined;
