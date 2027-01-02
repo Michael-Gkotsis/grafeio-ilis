@@ -12,7 +12,7 @@ import { dutyShows } from '../../../shared/lib/dutyShows';
 import { joinWords } from '../../../shared/lib/joinWords';
 import { Badge, Button } from '../../../shared/ui';
 import { TemplateNote } from '../../../widgets/export';
-import type { ExcludedBy } from '../model/guardView';
+import type { Excluded, ExcludedBy } from '../model/guardView';
 import type { Guard } from '../model/useGuard';
 
 // A list of people with the status that keeps them out: a button per person that opens the card.
@@ -48,8 +48,8 @@ function sumLine(G: Guard, n: number, label: string) {
   );
 }
 
-function summary(G: Guard) {
-  const { excluded, date, fold, flip } = G;
+function summary(G: Guard, excluded: Excluded) {
+  const { date, fold, flip } = G;
   return (
     <ul className="side__sum">
       {sumLine(G, excluded.noDuty.length, ' σε καμία υπηρεσία')}
@@ -69,8 +69,8 @@ function summary(G: Guard) {
 }
 
 // «Με πόστο» and «ΕΠΟΠ/ΟΒΑ»: only by hand, with their post or this month's count.
-function postedPart(G: Guard) {
-  const { excluded, nav } = G;
+function postedPart(G: Guard, excluded: Excluded) {
+  const { nav } = G;
   return (
     excluded.posted.length > 0 && (
       <>
@@ -97,8 +97,8 @@ function postedPart(G: Guard) {
   );
 }
 
-function epopPart(G: Guard) {
-  const { excluded, nav, epopHint, state } = G;
+function epopPart(G: Guard, excluded: Excluded) {
+  const { nav, epopHint, state } = G;
   const { cadre } = dutyShows(state.settings);
   return (
     excluded.epop.length > 0 && (
@@ -145,16 +145,16 @@ function outNote({ med, leave, outs }: { med: boolean; leave: boolean; outs: boo
 }
 
 // The open detail: the lists, with the permanent «όχι» and the days without duty.
-function more(G: Guard) {
-  const { excluded, date, setProf, flip } = G;
+function more(G: Guard, excluded: Excluded) {
+  const { date, setProf, flip } = G;
   return (
     <div className="side__more">
       <h3 className="minihd">Σε καμία υπηρεσία ({excluded.noDuty.length})</h3>
       {pill(G, excluded.noDuty)}
       <h3 className="minihd">Μόνο σε άοπλες θέσεις ({excluded.unarmed.length})</h3>
       {pill(G, excluded.unarmed)}
-      {postedPart(G)}
-      {epopPart(G)}
+      {postedPart(G, excluded)}
+      {epopPart(G, excluded)}
       <h3 className="minihd">Μόνιμα όχι σε κάποιες θέσεις ({excluded.capped.length})</h3>
       <div className="avail">
         {excluded.capped.map(({ p, c }) => (
@@ -210,19 +210,21 @@ function more(G: Guard) {
 
 /** The column. */
 export function guardSide(G: Guard) {
-  const { date, today, fold, flip } = G;
+  const { date, today, fold, flip, excluded } = G;
   return (
     <div className="guard__right">
       <section className="ui-card side">
         <h2 className="side__hd">Δεν μπαίνουν {dayNameIn(date, today)}</h2>
-        {summary(G)}
-        {fold.ex ? (
-          more(G)
-        ) : (
-          <button type="button" className="side__link" onClick={() => flip('ex', false)}>
-            Δες ονόματα
-          </button>
-        )}
+        {/* null only until the seats are on the screen once (model/useGuardData.ts) */}
+        {excluded && summary(G, excluded)}
+        {excluded &&
+          (fold.ex ? (
+            more(G, excluded)
+          ) : (
+            <button type="button" className="side__link" onClick={() => flip('ex', false)}>
+              Δες ονόματα
+            </button>
+          ))}
       </section>
       <TemplateNote ids={['froura', 'check']} />
     </div>

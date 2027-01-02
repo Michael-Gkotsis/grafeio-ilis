@@ -69,7 +69,7 @@ function seats(G: Guard, ps: Post[]) {
                   )
                 : null
             }
-            why={pid ? why[x.k] || '' : ''}
+            why={pid ? (why ? why[x.k] || '' : '…') : ''}
             office={pid ? officeLabelOf(pools, pid) : undefined}
             meta={pid && pm.get(pid) ? seatMeta(state, date, pm.get(pid)!, idx) : ''}
             locked={locked}
