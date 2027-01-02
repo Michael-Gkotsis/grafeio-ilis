@@ -19,6 +19,7 @@ import { fitDeprivations } from '../statuses/punish';
 import type { Command, Ctx, Result } from './types';
 import { stampMoves } from './stamp';
 import { syncLinked } from '../cadre/seatLink';
+import { blockCadrePids } from '../duty/indexes';
 import { syncAssets } from './syncAssets';
 import { HANDLERS } from './handlers';
 import { installHandlers, run } from './run';
@@ -44,7 +45,7 @@ function stampedCmd(s: AppState, c: Command): Command {
 /**
  * Applies a command to a state: `run`, then the ΗΚΑΙ moves stamp (`stampMoves`) and the fit of the deprivations
  * (`fitDeprivations`: after every action the end of each outing deprivation is recomputed from its days, with duties
- * and night training), then `syncAssets`. When the fit changed the state the file «Ποινές» is added to `files`. An unknown `c.t`
+ * and night training), then the cadre seat numbers of a desk office (`blockCadrePids`), then `syncAssets`. When the fit changed the state the file «Ποινές» is added to `files`. An unknown `c.t`
  * (impossible through the typed API) throws a TypeError.
  * @param s The state before the command.
  * @param c The command.
@@ -56,7 +57,11 @@ export function apply(s: AppState, c: Command, ctx: Ctx): Result {
   const r = run(s, c, ctx);
   const state = syncAssets(
     s,
-    syncLinked(s, fitDeprivations(noPending(stampMoves(s, r.state, stampedCmd(s, c), ctx.today))), () => ctx.newId()),
+    blockCadrePids(
+      s,
+      syncLinked(s, fitDeprivations(noPending(stampMoves(s, r.state, stampedCmd(s, c), ctx.today))), () => ctx.newId()),
+      ctx.idBlock,
+    ),
     ctx,
   );
   const warn = r.text ? outNumberWarn(s, state) : '';

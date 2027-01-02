@@ -64,7 +64,7 @@ export function OwnFieldsDialog({ onClose }: OwnFieldsDialogProps) {
       desk={desk}
       names={names}
       onMove={(by) => move(f.id, by)}
-      onEdit={() => setEdit({ draft: draftOf(f), old: f })}
+      onEdit={() => setEdit({ draft: draftOf(f, state), old: f })}
       onHide={() => askHide(f)}
       onRestore={() => run(fieldCmd(draftOf(f), desk), false)}
     />

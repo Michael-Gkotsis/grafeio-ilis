@@ -9,10 +9,11 @@
 // Why: ported from main #429 (@decision Michael 1/12, E8 = A). Duties up to and including today stay with his name
 //   (posts, «Έλεγχος υπηρεσιών», fairness of the others); every other reference goes. The record moves to
 //   `AppState.gone` (kv «gone») only for the name in old duties and so his number is never given again
-//   (soldier: max + 1 over people + gone; cadre seat: min − 1 over cadreList + gone). He is hidden everywhere else.
+//   (soldier: max + 1 over people + gone, in the desk's block; cadre seat: min − 1 over cadreList + gone). He is hidden everywhere else.
 //   «Μετρά για 1» (dutyOnce, main #414): the answers of the next days go. «Υπηρεσίες με το χέρι» (dutyHand, main
 //   #420): the months after this one go; the running month stays (it has past days too).
 // Covering test: test/person-delete.test.ts.
+import { nextInBlock } from '../lib/idBlock';
 import { withoutMen } from '../duty/wishes';
 import { heldBy, itemsTxt, registry, sameHolder } from '../assets/assets';
 import { cadreSeat, personMap } from '../duty/indexes';
@@ -52,10 +53,15 @@ export interface DeleteImpact {
 
 /**
  * The id of the next new soldier: one more than the biggest id, the deleted ones included.
- * @see test/person-delete.test.ts
+ * @param block the block of this desk (core/org/desks.ts `idBlockOf`; 0 = main desk): only the numbers of that block are
+ *   looked at, so two desks never give one number before they exchange. Missing = an office with no desks.
+ * @see test/person-delete.test.ts, test/desk-person-numbers.test.ts
  */
-export const nextPersonId = (s: Pick<AppState, 'people' | 'gone'>): number =>
-  Math.max(0, ...s.people.map((p) => p.id), ...(s.gone || []).map((p) => p.id)) + 1;
+export const nextPersonId = (s: Pick<AppState, 'people' | 'gone'>, block?: number): number => {
+  const ids = [...s.people, ...(s.gone || [])].map((p) => p.id);
+  if (block === undefined) return Math.max(0, ...ids) + 1;
+  return nextInBlock(ids, block);
+};
 
 /**
  * The deleted people who have duties in the period on screen: they appear in the «Έλεγχος υπηρεσιών» (list, grid,

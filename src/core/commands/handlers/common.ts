@@ -31,7 +31,7 @@ export function handleCommon(s: AppState, c: CommandOf<'takeCommon'>): Result {
   const p: CommonPayload = payload;
   let parts = commonParts(p);
   if (!parts.length) throw new Error('Δεν ήρθαν κοινές ρυθμίσεις.');
-  const taken = p.fields?.length ? takeFields(s.ownFields ?? [], p.fields) : undefined;
+  const taken = p.fields?.length ? takeFields(s.ownFields ?? [], p.fields, s) : undefined;
   const notes = fieldNotes(taken);
   if (!commonChanges(s, p)) throw new Error(notes ? capital(notes) : 'Οι κοινές ρυθμίσεις είναι ήδη ίδιες.');
   const next = commonApply(s, p);

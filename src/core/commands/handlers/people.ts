@@ -93,7 +93,7 @@ export function handleUpdatePerson(s: AppState, c: CommandOf<'updatePerson'>, ct
 }
 /** Handler of the command `addPerson`. */
 export function handleAddPerson(s: AppState, c: CommandOf<'addPerson'>, ctx: Ctx): Result {
-  const p = makePerson(s, c.person, ctx.today);
+  const p = makePerson(s, c.person, ctx.today, ctx.idBlock);
   return {
     state: withOwnNew({ ...s, people: [...s.people, p], settings: rememberChoices(s.settings, p) }, 'p:' + p.id, c.own),
     text: 'Νέος στρατιώτης: ' + (rankTxt(p) ? rankTxt(p) + ' ' : '') + p.last + ' ' + p.first,
@@ -109,7 +109,7 @@ export function handleAddPeople(s: AppState, c: CommandOf<'addPeople'>, ctx: Ctx
   c.people.forEach(({ own, ...x }, i) => {
     let p: Person;
     try {
-      p = makePerson(st, x, ctx.today);
+      p = makePerson(st, x, ctx.today, ctx.idBlock);
       st = withOwnNew(st, 'p:' + p.id, own);
     } catch (e) {
       throw new Error('Γραμμή ' + (i + 1) + ': ' + (e instanceof Error ? e.message : String(e)));

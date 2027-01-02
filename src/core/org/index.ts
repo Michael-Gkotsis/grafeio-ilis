@@ -50,7 +50,7 @@ export { answerJson, answerOf, markAnswered, readAnswer, takeAnswer, waitingOf, 
 export { aboveWord, cardLine, nextNote, nextOf, sentCovered, waitCell, whyText, type NextIn, type NextPack, type NextWhy } from './next';
 export { STOP_AFTER, errorLine, folderWords, goodOf, noteRound, readRoundState, roundTime, stopSub, stopTitle, stoppedOf, whyOf, type RoundKind, type RoundLog, type RoundState, type RoundWhy, type Stopped } from './roundState';
 export { answerHint, lineWords, ordersWords, relayWords, type LineTone, type TakeFacts, type TakeKind } from './takeWords';
-export { AREA_IDS, DESK_AREAS, MAIN_DESK, MAIN_DESK_NAME, MAX_DESKS, addDesk, desksOf, hasDesks, isDeskArea, isMainDesk, mainOnly, ownedBy, ownerOf, removeDesk, renameDesk, selfDesk, setDeskAreas } from './desks';
+export { AREA_IDS, DESK_AREAS, MAIN_DESK, MAIN_DESK_NAME, MAX_DESKS, addDesk, desksOf, hasDesks, idBlockOf, isDeskArea, isMainDesk, mainOnly, ownedBy, ownerOf, removeDesk, renameDesk, selfDesk, setDeskAreas } from './desks';
 export { KV_DESK, SETTINGS_DESK, TABLE_DESK, isFree, areasChanged, areasOfPatch, deskRefusal, droppedText, maskChange, ownerName, ownsAll, ownsArea, settingsKeysChanged, valueChanged, type DeskAreaOrAny, type Masked, type PatchAreas } from './deskMap';
 export { SETTINGS_ROW, foldSettings, isFreeRow, isLocalRow, ownRowsSince, rowDeskArea, rowJournalArea } from './deskRows';
 export { expandWhole, rowId, sameData, waitingIds, wholeIdOf, type Expanded } from './deskMerge';

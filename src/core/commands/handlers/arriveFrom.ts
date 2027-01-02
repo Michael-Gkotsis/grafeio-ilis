@@ -1,7 +1,7 @@
 // Handler: a soldier of another office comes into the strength of this office (L3.7, «Μετάθεση / Απόσπαση» between two offices).
 //
 // Purpose: `handleArriveFrom` (the command `arriveFrom`): finds the man by his ΑΣΜ (`asmKey`) and brings him back when he is out of the
-//   strength, leaves him as he is when he is in, or makes a NEW soldier; `inOn` = the day, so the ΗΚΑΙ «1. ΕΓΓΡΑΦΕΣ» of that day names him.
+//   strength, leaves him as he is when he is in (a seconded man who now comes for good stops being seconded), or makes a NEW soldier; `inOn` = the day, so the ΗΚΑΙ «1. ΕΓΓΡΑΦΕΣ» of that day names him.
 // Does NOT: run in a menu (only as the inner command of an order of the office above), bring room, post, role, weapon, caps, notes,
 //   seats or statuses (they belong to the office he left), or write the «2. ΔΙΑΓΡΑΦΕΣ» of the other office (`leaveStrength` does).
 // Owner layer: core/commands (pure: no fs, no Electron, no React).
@@ -45,9 +45,26 @@ function endMoves(p: Person, c: CommandOf<'arriveFrom'>, ctx: Ctx): Person {
   return { ...p, moves: [...(p.moves || []), move] };
 }
 
+/** The start of the note of a secondment the app writes. */
+const SECOND_NOTE = 'Απόσπαση από ';
+
+/**
+ * What an earlier secondment left on him goes: the waiting «ΛΗΞΗ ΑΠΟΣΠΑΣΗΣ» move, the mark «Αποσπασμένος» and the note
+ * the app wrote. A new secondment puts its own after this.
+ */
+function noSecondment(p: Person): Person {
+  const moves = p.moves?.filter((m) => m.done || m.why !== SECOND_END);
+  return {
+    ...p,
+    ...(moves ? { moves } : {}),
+    ...(p.attached ? { attached: false } : {}),
+    ...(p.notes.startsWith(SECOND_NOTE) ? { notes: '' } : {}),
+  };
+}
+
 /** A man who was out of the strength, back in on `on`: the leaving marks go, the note «Εκτός δύναμης…» the app wrote goes. */
 function backIn(p: Person, c: CommandOf<'arriveFrom'>): Person {
-  const { outOn: _o, outAt: _a, outWhy: _w, outTo: _t, ...rest } = p;
+  const { outOn: _o, outAt: _a, outWhy: _w, outTo: _t, ...rest } = noSecondment(p);
   return {
     ...rest,
     active: true,
@@ -86,6 +103,13 @@ export function handleArriveFrom(s: AppState, c: CommandOf<'arriveFrom'>, ctx: C
     throw new Error('Λάθος ημερομηνία λήξης της απόσπασης');
   const key = asmKey(c.person.asm);
   const twin = key ? s.people.find((p) => asmKey(p.asm) === key) : undefined;
+  // he is here on a secondment and now comes for good: the secondment ends, the day he came stays
+  if (twin?.active && twin.attached && !c.seconded) {
+    const stays = { ...noSecondment(twin), came: upper(c.fromName) };
+    const people = s.people.map((p) => (p.id === twin.id ? stays : p));
+    const text = shortName(stays) + ': η απόσπαση από ' + c.fromName + ' έγινε μετάθεση (' + dm(c.on) + ')';
+    return withValues({ ...s, people }, stays.id, c, text);
+  }
   if (twin?.active)
     return {
       state: s,
@@ -119,6 +143,7 @@ export function handleArriveFrom(s: AppState, c: CommandOf<'arriveFrom'>, ctx: C
       came: c.fromName,
     },
     ctx.today,
+    ctx.idBlock,
   );
   const p = endMoves(made, c, ctx);
   const next = { ...s, people: [...s.people, p], settings: rememberChoices(s.settings, p) };

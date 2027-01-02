@@ -220,7 +220,7 @@ export const readDesks = (v: unknown): Desk[] | undefined => {
     const listed = Array.isArray(d.areas) ? d.areas : [];
     const areas = AREA_IDS.filter((a) => listed.includes(a) && !taken.has(a));
     for (const a of areas) taken.add(a);
-    return [{ id, name, areas }];
+    return [{ id, name, areas, ...(typeof d.block === 'number' && { block: d.block }) }];
   });
   const main = list.find((d) => d.id === MAIN_DESK) ?? { id: MAIN_DESK, name: MAIN_DESK_NAME };
   return [main, ...list.filter((d) => d.id !== MAIN_DESK)];

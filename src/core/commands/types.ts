@@ -37,7 +37,6 @@ import type { TplCreate } from '../excel-in/tplMap';
 import type { CellMap } from '../excel-in/cellMap';
 import type { WeaponApply } from '../excel-in/weaponUnitPlan';
 import type { SwapCell } from '../duty/swapDuties';
-
 /**
  * Every user action, as data. `t` is the type; the other fields are its arguments. Frozen: the IPC messages and the
  * undo history use these shapes, so a `t` is never renamed.
@@ -280,7 +279,7 @@ export type Command =
       what: string;
     }
   | { t: 'importCaps'; changes: { pid: number; kind: CapKey; reason: string | null }[]; source: string }
-  | { t: 'importDuties'; days: Record<ISODate, DutyCell[]>; source: string; sheets?: string[]; skipped?: { name: string; why: 'layout' | 'same' }[] } // sheets, skipped: PR 2.20b, only for the text of the result
+  | { t: 'importDuties'; days: Record<ISODate, DutyCell[]>; source: string; sheets?: string[]; skipped?: { name: string; why: 'layout' | 'same' | 'year'; year?: string }[] } // sheets, skipped: PR 2.20b, only for the text of the result
   | { t: 'expire' }
   // Strength moves (unit mode): leaves (why: Μετάθεση, Απόσπαση, Απόλυση…) or re-enters the strength on day `on` (may be
   // in the future); back = when he returns
@@ -375,6 +374,7 @@ export type NewPerson = Omit<Person, 'id' | 'active' | 'added'>;
 export interface Ctx {
   today: ISODate;
   newId: () => string;
+  idBlock?: number; // soldier and cadre seat numbers of this desk (core/org/desks.ts `idBlockOf`); missing = no desks
 }
 /**
  * What a command returns: the new state, the text for the History (empty = no history line), the Excel files to

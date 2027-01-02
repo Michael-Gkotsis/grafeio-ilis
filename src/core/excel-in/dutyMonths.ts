@@ -15,7 +15,8 @@ import type { SourceBinding } from '../model/bindings';
 import { dutyDays } from './columns';
 import type { DutiesPlan } from './dutyCheckIn';
 import type { RawSheet } from './roster';
-import { monthOf, sheetMonth } from './sheetMonth';
+import { monthOf, sheetMonthInfo } from './sheetMonth';
+import { usedDays } from './sheetYear';
 import { tableRows } from './tableRows';
 import type { SkippedSheet } from './dutyMonthsText';
 
@@ -39,6 +40,37 @@ const MIN_DAYS = 28;
 export const layoutFits = (sheet: RawSheet, b: SourceBinding): boolean =>
   dutyDays(sheet, b).length >= MIN_DAYS && tableRows(sheet, b.header, b.cols).records.length > 0;
 
+/** A filled sheet named only with a month that comes after `mm` in the calendar: the file keeps last year's sheets. */
+const keepsLaterMonth = (sheets: RawSheet[], b: SourceBinding, today: ISODate, mm: string) =>
+  sheets.some((x) => {
+    const m = /20\d\d/.test(x.name) ? null : monthOf(x.name, today);
+    return !!m && m.slice(5) > mm && usedDays(x, b);
+  });
+
+/**
+ * True for a sheet with no year that is probably LAST year's: it holds something in its days, and its month is newer
+ * than the saved one while the app has seen nothing of it and one of these holds: the year changed between the two,
+ * the app has seen that month of an earlier year, or `sheets` has a filled sheet of a later month. Such a sheet is never read or written; choosing it as «Φύλλο» is how the user says yes.
+ * @param savedMonth - `YYYY-MM` of the saved sheet
+ * @param seen - the «day|person» keys the app has seen in the file
+ */
+export function lastYears(
+  sheet: RawSheet,
+  b: SourceBinding,
+  today: ISODate,
+  savedMonth: string,
+  seen: string[] = [],
+  sheets: RawSheet[] = [],
+): boolean {
+  const info = sheetMonthInfo(sheet, b, today);
+  if (!info || info.told || info.month <= savedMonth) return false;
+  const mm = info.month.slice(5);
+  const seenMonths = [...new Set(seen.map((k) => k.slice(0, 7)))];
+  if (seenMonths.includes(info.month)) return false;
+  const wrapped = mm <= savedMonth.slice(5) || seenMonths.some((m) => m.slice(5) === mm && m < info.month);
+  return (wrapped || keepsLaterMonth(sheets, b, today, mm)) && usedDays(sheet, b);
+}
+
 /**
  * The other month sheets of the file, each with the saved binding on it. A sheet is a month when its NAME says one
  * (`monthOf`); its month comes from its titles, else its name (`sheetMonth`). The saved sheet is never in the answer,
@@ -47,6 +79,7 @@ export const layoutFits = (sheet: RawSheet, b: SourceBinding): boolean =>
  * @param b - the saved binding
  * @param today - ISODate (a name with no year means the latest such month up to today)
  * @param savedMonth - `YYYY-MM` of the saved sheet; another sheet with the same month is skipped
+ * @param synced - the «day|person» keys the app has seen in the file (`lastYears`)
  * @returns `use` in file order, and `skipped` (month sheets only: other sheets are not named)
  */
 export function otherMonthSheets(
@@ -54,16 +87,19 @@ export function otherMonthSheets(
   b: SourceBinding,
   today: ISODate,
   savedMonth: string | null,
+  synced: string[] = [],
 ): { use: MonthSheet[]; skipped: SkippedSheet[] } {
   const seen = new Set<string>(savedMonth ? [savedMonth] : []);
   const out: { use: MonthSheet[]; skipped: SkippedSheet[] } = { use: [], skipped: [] };
   for (const sheet of sheets) {
     if (sheet.name === b.sheet || !monthOf(sheet.name, today)) continue;
-    const month = sheetMonth(sheet, b.header, today);
+    const month = sheetMonthInfo(sheet, b, today)?.month;
     // an older month than the saved sheet is the unit's history: never read or written (it would change the counts)
     if (month && savedMonth && month < savedMonth) continue;
     if (!month || !layoutFits(sheet, b)) out.skipped.push({ name: sheet.name, why: 'layout' });
     else if (seen.has(month)) out.skipped.push({ name: sheet.name, why: 'same' });
+    else if (savedMonth && lastYears(sheet, b, today, savedMonth, synced, sheets))
+      out.skipped.push({ name: sheet.name, why: 'year', year: month.slice(0, 4) });
     else {
       seen.add(month);
       out.use.push({ sheet, b: { ...b, sheet: sheet.name, month }, month });
