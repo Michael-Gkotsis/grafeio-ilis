@@ -1103,6 +1103,7 @@ button.lists__n{text-decoration:underline dotted;text-underline-offset:3px;color
 .imer__t thead th{position:sticky;top:0;z-index:2;background:var(--muted);font-weight:700}
 .imer__t .imer__l{text-align:left}
 .imer__t tbody th[scope=row].imer__l{font-weight:700}
+.imer__size tr{visibility:collapse}
 .imer__n{color:var(--muted-fg);width:34px}
 .imer__t td.imer__l{max-width:76px;overflow:hidden;text-overflow:ellipsis}.imer__t th.imer__l{max-width:132px;overflow:hidden;text-overflow:ellipsis}
 .imer__d{min-width:34px;line-height:1.2}.imer__d span{display:block;font-weight:600;color:var(--muted-fg);font-size:12px}

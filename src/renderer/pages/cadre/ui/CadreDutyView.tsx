@@ -311,6 +311,7 @@ export function CadreDutyView({ onInfo }: CadreDutyViewProps) {
                 rows={rows}
                 todayN={todayNOf(ym, today)}
                 half={H.range}
+                rowPx={38}
                 headLabel={mode === 'person' ? cadreTitle('Στελέχη', dfind, shownN, total) : 'Υπηρεσίες'}
                 tailLabels={mode === 'person' ? ['Σ', 'Όριο', 'Μεταφ.'] : ['Σ', 'Κενά']}
                 label={'Υπηρεσίες στελεχών ' + monthLabel(ym)}

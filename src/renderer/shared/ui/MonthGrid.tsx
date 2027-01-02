@@ -5,19 +5,11 @@
 // Does NOT: know cadre members or statuses (the caller draws each cell and the menu), or save anything. The rows are `memo`:
 //   a drag redraws only the row of the pick, not the 60 × 31 cells.
 // Owner layer: renderer/shared/ui. Why: the same grid is meant to be reused by other month plans. Covering test: test/cadre-leave-screens.test.ts.
-import {
-  memo,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type MouseEvent as ReactMouseEvent,
-  type ReactNode,
-  type RefObject,
-} from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import type { MouseEvent as ReactMouseEvent, ReactNode, RefObject } from 'react';
 import { cx } from '../lib/cx';
 import { useFitBox } from './useFitBox';
-import { useParts } from './useParts';
+import { RestRows, useParts } from './useParts';
 import type { DayRange } from './useMonthHalves';
 import { useFocusDay, useOnShift, useShownDays } from './monthGridDays';
 
@@ -315,16 +307,19 @@ export interface MonthGridProps {
   todayN?: number;
   /** «Ανταλλαγή» (main #436): when given, a click on a cell goes here and starts no range pick and no menu. */
   onPick?: (row: string, i: number) => void;
-  /** Draw the rows in parts of this many while the box is scrolled (a total of several offices: hundreds of rows). */
-  step?: number;
-  /** With `step`: the id of a row that must be drawn now (a jump to its cell). */
+  /** The id of a row that must be drawn now (a jump to its cell): the rows are drawn in parts while the box is scrolled. */
   reach?: string;
+  /** The height of a row in px when it is not the usual one (`.mg-table td` in legacy.css). */
+  rowPx?: number;
   /**
    * Draw only these day columns (a narrow window, `useMonthHalves`). Rows, picks and `data-i` keep the day index of the
    * month, so the caller changes nothing else.
    */
   half?: DayRange;
 }
+
+/** Rows of one part. */
+const STEP = 10;
 
 /** The grid with its pick. The menu is drawn only after the mouse is released over a day. */
 export function MonthGrid({
@@ -339,13 +334,14 @@ export function MonthGrid({
   focus,
   todayN = 0,
   onPick,
-  step,
   reach,
+  rowPx = 28,
   half,
 }: MonthGridProps) {
-  const need = step && reach != null ? rows.findIndex((r) => r.id === reach) + 1 : 0;
-  const parts = useParts(rows.length, step, need);
+  const need = reach != null ? rows.findIndex((r) => r.id === reach) + 1 : 0;
+  const parts = useParts(rows.length, STEP, need, rowPx);
   const { shown, off } = useShownDays(days, half);
+  const wide = shown.length + 1 + (tailLabel != null ? 1 : 0) + (tailLabels?.length || 0);
   const { sel, at, boxRef, menuRef, down, over, close } = useMonthPick(onPick, off);
   useFocusDay(boxRef, focus, off);
   useFitBox(boxRef);
@@ -363,12 +359,13 @@ export function MonthGrid({
                 days={shown}
                 off={off}
                 todayN={todayN}
-                wide={shown.length + 1 + (tailLabel != null ? 1 : 0) + (tailLabels?.length || 0)}
+                wide={wide}
                 lo={sel && sel.row === r.id ? sel.from : -1}
                 hi={sel && sel.row === r.id ? sel.to : -1}
               />
             ))}
           </tbody>
+          <RestRows px={parts.rest} cols={wide} />
         </table>
       </div>
       {menu && sel && at && !dock && (
