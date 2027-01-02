@@ -6,6 +6,18 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { SheetModel } from '../../../shared/lib/sheets/model';
 import { CHUNK, ROW_H, chunked } from './view';
 
+/** Class of the row that stands for a chunk that is not drawn. */
+export const GAP = 'xl__gap';
+
+/**
+ * Notes the height of every drawn chunk of the table. Called by the observer, when the browser has already placed the
+ * table: a read while React puts the rows in made the browser place the whole table once more.
+ */
+function measure(table: Element | null, heights: number[]) {
+  for (const b of table?.querySelectorAll<HTMLElement>('tbody[data-chunk]') ?? [])
+    if (!b.firstElementChild?.classList.contains(GAP)) heights[+b.dataset.chunk!] = b.offsetHeight;
+}
+
 /** Chunks near the screen are drawn (with a margin, so no gap shows in fast scrolling); the others keep their height. */
 export function useChunks(model: SheetModel) {
   const [vis, setVis] = useState(() => new Set([0, 1]));
@@ -13,7 +25,8 @@ export function useChunks(model: SheetModel) {
   const [io] = useState(
     () =>
       new IntersectionObserver(
-        (es) =>
+        (es) => {
+          measure(es[0].target.closest('table'), heights.current);
           setVis((v) => {
             const n = new Set(v);
             for (const e of es) {
@@ -22,7 +35,8 @@ export function useChunks(model: SheetModel) {
               else n.delete(i);
             }
             return n.size === v.size && [...n].every((i) => v.has(i)) ? v : n;
-          }),
+          });
+        },
         { rootMargin: '600px 0px' },
       ),
   );
@@ -41,5 +55,5 @@ export function useChunks(model: SheetModel) {
     }
     return n ? h / n : ROW_H;
   };
-  return { vis, heights, io, big, nc, rowH };
+  return { vis, io, big, nc, rowH };
 }
