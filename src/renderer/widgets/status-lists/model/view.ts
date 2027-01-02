@@ -7,6 +7,7 @@
 import { addDays, dayNameIn, daysBetween, dm } from '../../../../shared/dates';
 import { TYPES, coversDay, fullName, type AppState, type Person, type Status } from '../../../../shared/domain';
 import { timeNames } from '../../../../shared/hours';
+import { soldierOn } from '../../../../core/people/strengthDay';
 import { punDays, skippedDays } from '../../../../shared/punish';
 import { medRecord, notesOf, statusLbl, type UserLists } from '../../../../shared/ranks';
 import { awayNow } from '../../../../shared/rules';
@@ -16,6 +17,10 @@ import { collator, normGreek } from '../../../../shared/text';
 export const MED_TABS = ['med', 'changes', 'expired', 'notes'];
 /** Tabs of «ΗΚΑΙ › Ποινές» (first is the default). */
 export const PUN_TABS = ['pun', 'expired', 'allpun'];
+
+/** The words of the first tab: what is in force now, and what the list also shows because it starts later. */
+export const nowTabLabel = (n: number, later: number) =>
+  'Ισχύουν τώρα (' + n + (later ? ' + ' + later + ' αργότερα' : '') + ')';
 
 /** Everything the list of a tab depends on. `pm` is the person map of the state. */
 export interface RecordQuery {
@@ -42,6 +47,15 @@ export interface RecordQuery {
  */
 export const isMedStatus = (s: Status, lists: UserLists | undefined) => medRecord(s, lists);
 
+/** In force now: started and not yet ended. The tabs, the tiles and the menu count only these. */
+export const inForce = (s: Status, today: string, now: number) => s.from <= today && awayNow(s, today, now);
+
+/** The man is in the strength today: «now» lists and counts speak only about these. */
+export function inStrength(state: AppState, pm: Map<number, Person>, pid: number, today: string): boolean {
+  const p = pm.get(pid);
+  return !!p && soldierOn(state, p, today);
+}
+
 /** The statuses a tab lists, already sorted. The search covers name, code, penalty kind, note, who punished and why. */
 export function recordRows({ state, pm, mode, tab, today, now, query, medF, chDay }: RecordQuery): Status[] {
   const nl = state.settings.lists;
@@ -66,7 +80,7 @@ export function recordRows({ state, pm, mode, tab, today, now, query, medF, chDa
       ).includes(qq));
   if (tab === 'notes')
     return notesOf(state.statuses, nl)
-      .filter((s) => pm.has(s.pid) && !s.pending && coversDay(s, today) && ok(s))
+      .filter((s) => inStrength(state, pm, s.pid, today) && !s.pending && coversDay(s, today) && ok(s))
       .sort(
         (a, b) =>
           collator.compare(pm.get(a.pid)!.last, pm.get(b.pid)!.last) ||
@@ -96,6 +110,7 @@ export function recordRows({ state, pm, mode, tab, today, now, query, medF, chDa
         (tab === 'med'
           ? isMedStatus(s, nl) && (!medF || statusLbl(s, state.settings.lists) === medF)
           : s.type === 'PUN') &&
+        inStrength(state, pm, s.pid, today) &&
         ok(s),
     )
     .sort((a, b) => a.to.localeCompare(b.to));
@@ -105,7 +120,7 @@ export function recordRows({ state, pm, mode, tab, today, now, query, medF, chDa
 export function medCounts(state: AppState, pm: Map<number, Person>, today: string, now: number): [string, number][] {
   const counts = new Map<string, number>();
   for (const s of state.statuses) {
-    if (awayNow(s, today, now) && isMedStatus(s, state.settings.lists) && pm.has(s.pid)) {
+    if (awayNow(s, today, now) && isMedStatus(s, state.settings.lists) && inStrength(state, pm, s.pid, today)) {
       const l = statusLbl(s, state.settings.lists);
       counts.set(l, (counts.get(l) || 0) + 1);
     }
@@ -113,15 +128,27 @@ export function medCounts(state: AppState, pm: Map<number, Person>, today: strin
   return [...counts].sort((a, b) => b[1] - a[1]);
 }
 
-/** Numbers on the tabs: people away with a medical now, notes in force, penalties in force or in the future. */
+/**
+ * Numbers on the tabs: medicals and penalties of men in the strength, in force now (`nMed`, `nPun`) and still to start
+ * (`…Later`, also in the list), and the notes in force.
+ */
 export function recordCounts(state: AppState, pm: Map<number, Person>, today: string, now: number, hasNotes: boolean) {
   const nl = state.settings.lists;
+  const listed = state.statuses.filter((s) => awayNow(s, today, now) && inStrength(state, pm, s.pid, today));
+  const med = listed.filter((s) => isMedStatus(s, nl));
+  const pun = listed.filter((s) => s.type === 'PUN');
+  const nMed = med.filter((s) => inForce(s, today, now)).length;
+  const nPun = pun.filter((s) => inForce(s, today, now)).length;
   return {
-    nMed: state.statuses.filter((s) => awayNow(s, today, now) && isMedStatus(s, nl)).length,
+    nMed,
+    nMedLater: med.length - nMed,
     nNote: hasNotes
-      ? notesOf(state.statuses, nl).filter((s) => pm.has(s.pid) && !s.pending && coversDay(s, today)).length
+      ? notesOf(state.statuses, nl).filter(
+          (s) => inStrength(state, pm, s.pid, today) && !s.pending && coversDay(s, today),
+        ).length
       : 0,
-    nPun: state.statuses.filter((s) => s.to >= today && s.type === 'PUN' && pm.has(s.pid)).length,
+    nPun,
+    nPunLater: pun.length - nPun,
   };
 }
 

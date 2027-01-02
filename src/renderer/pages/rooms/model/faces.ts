@@ -9,7 +9,7 @@ import type { RoomItem, RoomPlan, WhoRef } from '../../../../core/model/roomPlan
 import type { AppState } from '../../../../core/model/state';
 import { isBed, isLock, slotCode } from '../../../../core/rooms/pieces';
 import type { Tonight } from '../../../../core/rooms/tonight';
-import { liveWho } from '../../../../core/rooms/valid';
+import { liveWho, type OnDay } from '../../../../core/rooms/valid';
 export { cut, lettersOf, textWidth } from '../../../shared/lib/planSvg/measure';
 import { nightLine, nightState, nightTag, type NightState } from './night';
 import { bedName, bedText, first, fullText, personOf } from './people';
@@ -97,14 +97,15 @@ function lockFace(s: People, item: RoomItem, i: number, live: WhoRef[], plain: b
  * The faces of a plan.
  * @param o.plain - the drawing mode: a free bed says its level, a φοριαμός only its number
  * @param o.night - «Απόψε»: the beds show where each man sleeps that night; the φοριαμοί do not change
+ * @param o.on - the night shown: who counts on a place is judged on that day
  * @param o.lit - true for a place that a chosen man can take now
  */
 export function facesOf(
   s: People,
   plan: RoomPlan,
-  o: { plain?: boolean; night?: Night; lit?: (item: RoomItem, i: number, face: Face) => boolean } = {},
+  o: { plain?: boolean; night?: Night; on?: OnDay; lit?: (item: RoomItem, i: number, face: Face) => boolean } = {},
 ): FaceOf {
-  const live = liveWho(s);
+  const live = liveWho(s, o.on);
   const map = new Map<string, Face>();
   for (const item of plan.items) {
     if (!isBed(item.k) && !isLock(item.k)) continue;

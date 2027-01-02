@@ -36,7 +36,7 @@ export const statusTab = (param: unknown): StatusTab => STATUS_TABS.find((tab) =
  * @param pm - people by id (`personMap`); statuses of people who are not in it are not counted
  * @param today - ISODate, app time
  * @param now - minutes since midnight, app time
- * @returns `med` = medical records in force now (the «Τώρα (N)» rule of the list); `pun` = penalties not yet ended;
+ * @returns `med` / `pun` = medical records / penalties in force now of men in the strength (as the tab and the tiles);
  *   `leave` = people away on leave now, not those who leave in the next days (so it agrees with «Απόντες»);
  *   `req` = requests waiting for an answer from an active person; `kin` = every row of «Κινήσεις» (now, later and
  *   ended, as the mock of PR 2.32 shows)

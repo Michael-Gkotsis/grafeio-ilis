@@ -42,6 +42,8 @@ function membersDay(c: Ctx, col: ColDef, members: Person[], kind: 'group' | 'off
   const v = valueOn(c, col, d);
   if ('set' in v) {
     if (col.noCut) return v.set.size;
+    // the office line is the whole set of the day, as the row of the day: also a man who leaves or has not arrived
+    if (kind === 'office') return c.count(v.set, d);
     const on = c.daysOf(col.id) ? c.pass?.on(d) : null;
     return on
       ? count(
@@ -52,6 +54,13 @@ function membersDay(c: Ctx, col: ColDef, members: Person[], kind: 'group' | 'off
   }
   return kind === 'group' || c.pass ? null : v.num;
 }
+
+/**
+ * True when a line speaks for the whole office: the line of an office, and «Σύνολο» of a table of offices that left
+ * nobody out. Its day numbers and lists hold every soldier of the day's set, also one outside the strength.
+ */
+export const wholeOffice = (c: Ctx, by: RowSpec['by'], kind: string, members: Person[] | null): boolean =>
+  kind === 'office' || (kind === 'total' && by === 'office' && members === c.base);
 
 /**
  * The number of a group, of the whole office, or of the «Σύνολο» line. A day number counts the set of the reference day
