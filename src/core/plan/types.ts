@@ -70,6 +70,8 @@ export interface PieceDef {
    * sticks to no wall or edge, only to the 10 cm grid.
    */
   loose?: true;
+  /** A round mark that looks the same however it is turned: no «Στρίψε 90°», no corners, a ring when selected. */
+  round?: true;
   /** A line with points (`PlanItem.pts`); it does not turn and does not resize by its box. Used with `loose`. */
   line?: true;
   /** A line that never closes, so the editor offers no «Κλειστή». */

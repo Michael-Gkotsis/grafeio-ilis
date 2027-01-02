@@ -1225,8 +1225,54 @@ const rooms = screen('Θάλαμοι', async S => {
   await S.state('cadre: Σχεδίαση', async () => { await cut(); await draw(); });
 }, { phone: true });
 
+// «Υπηρεσίες › Στρατόπεδο»: `?camp` in the address = the browser fake starts with a locked sample drawing (the code is
+// 123456). The base build of an older main has no such tab, so the group then stops.
+const guardCamp = {
+  name: 'Υπηρεσίες (στρατόπεδο)',
+  run: async S => {
+    await S.page.goto(S.url + '?camp');
+    await S.page.waitForSelector('.main h1');
+    await ownOffice(S.page);
+    await S.nav('Υπηρεσίες');
+    if (!(await S.page.locator('.main [role=tab]').filter({ hasText: /^Στρατόπεδο/ }).count())) return;
+    await S.tab('Στρατόπεδο');
+    await S.snap('camp: locked');
+    await S.dialog('camp: forgotten code dialog', () => S.click('Ξέχασα τον κωδικό…'));
+    await S.closeLayers();
+    await S.page.locator('.camp__code input').fill('123456');
+    await S.click('Άνοιξε');
+    await S.snap('camp: sketch');
+    const more = async row => {
+      await S.page.locator('.camp .more__btn').click();
+      await S.page.locator('.more__menu [role=menuitem]').filter({ hasText: row }).click();
+    };
+    await S.dialog('camp: change code dialog', () => more('Άλλαξε κωδικό…'));
+    await S.closeLayers();
+    await S.dialog('camp: delete dialog', () => more('Διαγραφή του σχεδίου…'));
+    await S.closeLayers();
+    await S.click(/^Σχεδίαση$/);
+    await S.snap('camp: drawing');
+    await S.state('camp: drawing, a new place', () => S.clickOn('.planed__piece:has-text("Θέση υπηρεσίας")'), { close: false });
+    await S.dialog('camp: seats dialog', async () => {
+      await S.page.locator('.campdraw__svc input').first().check();
+      await S.click('Μόνο κάποιες θέσεις');
+    });
+    await S.closeLayers();
+    await S.click('Άκυρο', '.main .page-head');
+    const drop = S.page.locator('.ui-dialog button').filter({ hasText: 'Χωρίς αποθήκευση' });
+    if (await drop.count()) await drop.first().click();
+    await S.quiet();
+    // the first window: only with no file, so the sample is thrown away (this page is closed after the group)
+    await S.click('Κλείδωσε');
+    await S.click('Ξέχασα τον κωδικό…');
+    await S.click('Ξεκίνα από την αρχή', '.ui-dialog');
+    await S.snap('camp: no drawing');
+    await S.dialog('camp: first dialog', () => S.click('Σχεδίασέ το…'));
+  },
+};
+
 export const GROUPS = [
-  today, people, cadre, rooms, guard, guardClear, guardWho, guardExport, outs, outsSave, outsMore, medical, strength,
+  today, people, cadre, rooms, guard, guardClear, guardWho, guardCamp, guardExport, outs, outsSave, outsMore, medical, strength,
   hkai, weapons, vehicles, weaponsAsk, forms, notes, settings, settingsBackups, settingsUpdates, settingsFiles, settingsPending, settingsLevel, exchange, analyses, statusLists, statusWho, ends, childOffice, settingsCards, settingsSourcesEsso, dutyBlocks, history, guide,
   diag, more
 ];

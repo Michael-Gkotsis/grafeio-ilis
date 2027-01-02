@@ -37,6 +37,8 @@ export interface PlanViewProps<I extends PlanItem> {
   /** The list of pieces of the page: with it, loose pieces lie over the others, by their layer. */
   pieces?: readonly PieceDef[];
   selected?: string | null;
+  /** Extra SVG under the pieces, over the floor, in the same px; it takes no press. */
+  under?: ReactNode;
   /** Extra SVG over the pieces and walls, in the same px (0,0 = the inner top left corner). */
   over?: ReactNode;
   /** Makes the pieces buttons: a click, Enter or space on a piece. */
@@ -219,6 +221,7 @@ export function PlanView<I extends PlanItem>(p: PlanViewProps<I>) {
       <rect className={cx('fplan__floor', sketch && 'fplan__floor--sketch')} width={W} height={H} />
       {p.grid && !sketch && <Grid w={plan.w} h={plan.h} S={S} />}
       {rulers && <Rulers w={plan.w} h={plan.h} S={S} />}
+      {p.under && <g className="fplan__under">{p.under}</g>}
       {areas.map(piece)}
       {free.map(piece)}
       {loose.map(piece)}

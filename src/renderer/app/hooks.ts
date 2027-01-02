@@ -84,6 +84,8 @@ export const ONCE_PARAMS: readonly string[] = [
   'rmWho',
   'rmLock',
   'rmSel',
+  'campDraw',
+  'campPlace',
 ];
 
 /** The params without {@link ONCE_PARAMS}; the same object when it has none. */

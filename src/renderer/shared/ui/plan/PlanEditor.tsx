@@ -36,6 +36,8 @@ export interface PlanEditorProps<I extends PlanItem> {
   look?: Readonly<Record<string, PlanLook>>;
   /** The inside of an own piece. Keep the function stable (a drag then draws one piece). */
   renderItem?: RenderItem<I>;
+  /** SVG under the pieces (`PlanView` `under`), for the plan as shown now, also during a drag. */
+  under?: (plan: Plan<I>, S: number) => ReactNode;
   /** The name of a piece («Κουκέτα 3»). Keep it stable. Default: its list name and number. */
   label?: (item: I) => string;
   /** The page's part of the right column, under the common fields and buttons. */
@@ -43,6 +45,8 @@ export interface PlanEditorProps<I extends PlanItem> {
   /** The page's fields above and below the size fields. */
   lead?: (item: I) => ReactNode;
   fields?: (item: I) => ReactNode;
+  /** The label of the name field of a sketch piece (default «Όνομα»). */
+  nameLabel?: (item: I) => string;
   /** The right column with nothing selected. */
   empty?: ReactNode;
   /** Right of the size fields («19 κρεβάτια · 16 φοριαμοί»). */
@@ -102,6 +106,7 @@ export function PlanEditor<I extends PlanItem>(p: PlanEditorProps<I>) {
         defs={pieces}
         look={p.look}
         renderItem={p.renderItem}
+        under={p.under}
         nameOf={nameOf}
         selected={selected}
         tabId={item?.id ?? ordered[0]?.id ?? null}
@@ -123,6 +128,7 @@ export function PlanEditor<I extends PlanItem>(p: PlanEditorProps<I>) {
         panel={p.panel}
         lead={p.lead}
         fields={p.fields}
+        nameLabel={p.nameLabel}
         empty={p.empty}
         sketch={p.sketch}
         point={point}

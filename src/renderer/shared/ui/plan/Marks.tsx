@@ -66,6 +66,19 @@ export function Ends({ item, S }: { item: PlanItem; S: number }) {
   );
 }
 
+// Radius of the ring of a round piece (px of the screen: its mark does not scale).
+const RING = 12;
+
+/** The mark of a selected round piece: a ring, with no frame and no corners. */
+export function Ring({ item, S, bad }: Pick<MarksProps, 'item' | 'S' | 'bad'>) {
+  return (
+    // biome-ignore lint/a11y/noAriaHiddenOnFocusable: a g with no tabIndex cannot take the focus
+    <g className={cx('fplan__marks', bad && 'is-bad')} aria-hidden="true">
+      <circle className="fplan__ring" cx={(item.x + item.w / 2) * S} cy={(item.y + item.h / 2) * S} r={RING} />
+    </g>
+  );
+}
+
 /** Frame and distances, over the plan. */
 export function Marks({ item, S, gaps, bad }: MarksProps) {
   return (

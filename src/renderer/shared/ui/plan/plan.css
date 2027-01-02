@@ -25,6 +25,9 @@
   stroke: var(--input);
   stroke-width: 1;
 }
+.fplan__under {
+  pointer-events: none;
+}
 .fplan__grid {
   fill: none;
   stroke: var(--chart-grid);
@@ -181,6 +184,14 @@
   stroke-width: 3;
 }
 .fplan__marks.is-bad .fplan__frame {
+  stroke: var(--bad-line);
+}
+.fplan__ring {
+  fill: none;
+  stroke: var(--info);
+  stroke-width: 3;
+}
+.fplan__marks.is-bad .fplan__ring {
   stroke: var(--bad-line);
 }
 .fplan__dim {

@@ -30,6 +30,7 @@ import { FixedDialog } from './FixedDialog';
 import { forceDialog, previewDialog, sheet } from './GuardDialogs';
 import { SpreadLine } from './PoolParts';
 import { GuardTabCtx, poolTab } from '../model/guardTab';
+import { campTab, CampDrawing, useCampDrawing } from './CampSlot';
 import { guardHeader } from './GuardHeader';
 import { guardMore } from './GuardMore';
 import { ApartDialog, WishDialog } from '../../../features/duty-wishes';
@@ -84,6 +85,7 @@ function ownTab(G: Guard, cur: string) {
 function content(G: Guard, cur: string) {
   const { nav, mon, mobile } = G;
   // L4.3: the set-up of the unit's own men and rules reads the plain state (company men belong to their company)
+  if (cur === 'camp') return campTab(G);
   if (cur === 'skips' || cur === 'who' || cur === 'sistat' || cur === 'setup')
     return <OwnStore>{ownTab(G, cur)}</OwnStore>;
   const check = <DutyCheck onOpen={nav.openPerson} m={mon} onHand={() => G.setHandOpen(true)} />;
@@ -138,14 +140,16 @@ function GuardBody() {
   const { rules, setRules, setFixedOpen, fixedOpen, addOpen, setAddOpen, fr } = G;
   // a hidden tab (Ρυθμίσεις › Λειτουργίες) opens the first shown one; «Excel» on the phone always stays
   const tabs = shownTabs(state.settings, 'guard', guardTabs(empty.length, skipN, mobile));
-  const cur = pickTab(state.settings, 'guard', !mobile && tab === 'xl' ? 'posts' : tab);
+  // a tab of one width only (Excel, Στρατόπεδο) opens Θέσεις on the other
+  const cur = pickTab(state.settings, 'guard', tab === (mobile ? 'camp' : 'xl') ? 'posts' : tab);
   return (
     <div className="guard__page">
-      {guardHeader(G)}
+      {guardHeader(G, cur)}
       <SeatOffices date={date} />
       <div className="guard__tabs">
         <Tabs value={cur} onChange={setTab} items={tabs} />
-        {guardMore(G)}
+        {/* «Στρατόπεδο» has its own menu; these rows are about the seats */}
+        {cur !== 'camp' && guardMore(G)}
       </div>
       {(cur === 'posts' || (mobile && cur === 'xl')) && (
         <div className="guard__days">
@@ -203,6 +207,8 @@ function GuardBody() {
 function OwnGuard() {
   const [tab, setTab] = useState('posts');
   const held = useMemo(() => [tab, setTab] as const, [tab]);
+  // the drawing mode of the camp takes the whole page; the tab is kept, so it comes back to «Στρατόπεδο»
+  if (useCampDrawing()) return <CampDrawing />;
   // only «Θέσεις» and «Έλεγχος» show the seats with those men: the set-up tabs redraw on the plain state, as fast as before
   return (
     <GuardTabCtx.Provider value={held}>
