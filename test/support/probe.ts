@@ -117,6 +117,10 @@ export function startSession(renderFn: () => string): Session {
       data.effects = [];
       const timers = vi.spyOn(globalThis, 'setInterval').mockReturnValue(0 as never);
       const timeouts = vi.spyOn(globalThis, 'setTimeout').mockReturnValue(0 as never);
+      // there are no frames here: an effect that waits for the next one is like a timer that never ends
+      const g = globalThis as { requestAnimationFrame?: unknown; cancelAnimationFrame?: unknown };
+      const noFrames = !g.requestAnimationFrame;
+      if (noFrames) Object.assign(g, { requestAnimationFrame: () => 0, cancelAnimationFrame: () => {} });
       try {
         for (const e of run) {
           const back = e.fn();
@@ -125,6 +129,7 @@ export function startSession(renderFn: () => string): Session {
       } finally {
         timers.mockRestore();
         timeouts.mockRestore();
+        if (noFrames) delete g.requestAnimationFrame; // the cancel stays: the clean-ups above run it later
       }
     },
     elements: () => data.recorded,

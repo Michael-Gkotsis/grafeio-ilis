@@ -12,7 +12,7 @@ import { useOrg, usePool } from '../../../shared/model';
 import { guardUnavailable, orderFor, pickPeople } from '../../../../shared/rules';
 import { dutyIndexOf } from '../../../../core/duty/dutyIndex';
 import { orderWhy } from '../../../../core/duty/orderWhy';
-import { exitOnly, exitsOn, withoutAllExits } from '../../../../core/duty/pickExit';
+import { exitOnly, withoutAllExits } from '../../../../core/duty/pickExit';
 import { seatMeta } from './seatMeta';
 import { seatPickRows } from './seatPick';
 import type { Guard } from './useGuard';
@@ -44,11 +44,6 @@ export function useSeatPick(G: Guard, k: string) {
     const idx = dutyIndexOf(state);
     return new Map(people.map((p) => [p.id, guardUnavailable(state, date, p.id, k, idx) || null]));
   }, [people, state, date, k]);
-  const hasExits = useMemo(() => people.some((p) => exitsOn(state, date, p.id).length > 0), [people, state, date]);
-  const orderExit = useMemo(
-    () => (hasExits ? orderFor(withoutAllExits(state, date), date, k) : []),
-    [hasExits, state, date, k],
-  );
   const exitMen = useMemo(() => {
     const idx = dutyIndexOf(state);
     return new Set(
@@ -59,6 +54,11 @@ export function useSeatPick(G: Guard, k: string) {
         .map((p) => p.id),
     );
   }, [people, whyOf, state, date, k]);
+  // why only then: the second order is as slow as the first one, and only the men of «Έχουν έξοδο» are put in it
+  const orderExit = useMemo(
+    () => (exitMen.size ? orderFor(withoutAllExits(state, date), date, k) : []),
+    [exitMen, state, date, k],
+  );
   const rows = useMemo(
     () =>
       seatPickRows({
@@ -88,7 +88,21 @@ export function useSeatPick(G: Guard, k: string) {
   );
   const officeOf = (p: Person) => officeLabelOf(pools, p.id);
   const metaOf = (p: Person) => seatMeta(state, date, p);
-  return { holder, q, setQ, room, setRoom, rooms, pools, sources, officeOf, rows, orderLine, metaOf, exitCount: exitMen.size };
+  return {
+    holder,
+    q,
+    setQ,
+    room,
+    setRoom,
+    rooms,
+    pools,
+    sources,
+    officeOf,
+    rows,
+    orderLine,
+    metaOf,
+    exitCount: exitMen.size,
+  };
 }
 
 /** What {@link useSeatPick} returns. */
