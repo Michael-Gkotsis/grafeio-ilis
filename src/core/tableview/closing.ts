@@ -6,7 +6,7 @@
 // Why: a step of a split column closes its lines exactly as the whole table does.
 // Covering test: test/tableview-run.test.ts.
 import type { Person } from '../model/person';
-import { membersCell } from './cells';
+import { membersCell, wholeOffice } from './cells';
 import type { ColDef } from './colDef';
 import type { Ctx } from './ctx';
 import { defaultEnds, foldColumn, totalOf, type Folded } from './ends';
@@ -24,14 +24,17 @@ const inTotal = (def: TableDef, col: ColDef): boolean =>
 /** The closing lines of `def` for the lines of `folded` and the soldiers `men`. */
 export const closingLines = (c: Ctx, def: TableDef, cols: ColDef[], folded: Folded, men: Person[]): TEnd[] =>
   defaultEnds(def).flatMap((key): TEnd[] => {
+    const whole = wholeOffice(c, def.row.by, 'total', men);
+    // a column that has no office line keeps the rule of «Σύνολο»
+    const kind = (col: ColDef) => (whole && col.rows.includes('office') ? 'office' : 'total');
     if (key === 'total' && def.row.by === 'day') return [];
     const cells =
       key === 'total'
-        ? cols.map((col) => (inTotal(def, col) ? membersCell(c, col, men, 'total') : null))
+        ? cols.map((col) => (inTotal(def, col) ? membersCell(c, col, men, kind(col)) : null))
         : cols.map((col, i) =>
             // a mean of an own number is made again from the people, never as a mean of means
             key === 'mean' && col.pair
-              ? membersCell(c, col, men, 'total')
+              ? membersCell(c, col, men, kind(col))
               : foldColumn(
                   folded.rows.map((r) => r.cells[i]),
                   key,

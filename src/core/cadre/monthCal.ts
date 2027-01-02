@@ -30,6 +30,7 @@ import { absShownCode, absTypeFallback, DASH, imerCode } from '../statuses/imer'
 import { PLAN_X, planDays, type PlanDay } from './plan';
 import { linkedSvc } from './seatLink';
 import { autoOn, autoOutWhy, autoOutsOn, type AutoDay } from '../outs/autoOut';
+import { stillOut } from '../outs/returns';
 
 /** What a cell shows: a duty, an absence, an Έξοδος/ΔΝ, only the exception from duties, or nothing. */
 export type CalKind = '' | 'duty' | 'abs' | 'out' | 'skip';
@@ -172,7 +173,8 @@ function cellOf(
       ...(ad?.outs.has(p.id) && !duty ? { tip: 'έξοδος απόψε (αυτόματα)' } : {}),
       ...aboveTip(s, p.id, d, duty),
     };
-  const o = outs.find((t) => coversDay(t, d));
+  // still out from an older exit with a corrected return
+  const o = outs.find((t) => coversDay(t, d)) ?? (show.outs ? stillOut(s, p.id, d)?.st : undefined);
   if (o) return { text: o.type === 'DN' ? CAL_DN : CAL_OUT, kind: 'out', ...(skip ? { skip: true as const } : {}) };
   if (ad?.outs.has(p.id)) return { text: CAL_OUT, kind: 'out', auto: true, ...(skip ? { skip: true as const } : {}) };
   const stay = ad?.marked.has(p.id) ? { stay: true as const } : {};

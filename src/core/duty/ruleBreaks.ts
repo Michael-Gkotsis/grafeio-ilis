@@ -2,8 +2,9 @@
 //
 // Purpose: `ruleBreaks` lists the FILLED seats of some days whose soldier breaks a HARD rule today: the same reasons
 //   the person picker refuses (`guardUnavailable`: leave or medical hours, «Ποιος κάνει τι» / Σ.Ι. / «Καμία υπηρεσία»,
-//   rest and holiday rules, the limit of duties, a second duty that does not fit). On a seat of a «Ίδια άτομα» duty the
-//   limit of duties alone is not a break (P-218, Michael 7/12).
+//   rest rules, the limit of duties, a second duty that does not fit). The warned last choices of the fill are no break:
+//   a recent holiday, and the limit of duties when nobody else can take the seat. On a seat of a «Ίδια άτομα» duty the
+//   limit is never a break (P-218, Michael 7/12).
 //   A seat whose holder is out of the strength or deleted (soldier or cadre) is listed first of all (`leftSeats.ts`).
 // Does NOT: judge the warnings that are only a note (`noWeaponWarn`, `strictOnly`, `lastResort`, `statusWarn`), judge the rules of cadre
 //   seats (a seat of a cadre member has its own schedule and fill, `core/cadre`), change anything or look at the
@@ -18,8 +19,10 @@ import type { AppState } from '../model/state';
 import { guardUnavailable } from './dutyCheck';
 import { dutyIndexOf } from './dutyIndex';
 import { withoutLimit } from './dutyLimit';
+import { dutyPool } from './indexes';
 import { leftJudge, type RuleBreak } from './leftSeats';
 import { postsOn } from './posts';
+import type { Post } from '../model/duty';
 import { stayPos } from './stay';
 
 export type { RuleBreak } from './leftSeats';
@@ -34,6 +37,8 @@ export function ruleBreaks(s: AppState, days: readonly ISODate[]): RuleBreak[] {
   const out: RuleBreak[] = [];
   const idx = dutyIndexOf(s);
   const left = leftJudge(s);
+  // the fill takes a man with a recent holiday, with a warning, when the others are not enough
+  const lax: AppState = { ...s, rules: { ...s.rules, noConsecHol: false } };
   for (const date of days) {
     const g = s.guards[date];
     if (!g) continue;
@@ -46,13 +51,24 @@ export function ruleBreaks(s: AppState, days: readonly ISODate[]): RuleBreak[] {
         continue;
       }
       if (pid < 0) continue;
-      // P-218 (a): a man of a «Ίδια άτομα» team over the limit of duties is no break: the user accepted it when he
-      // made the team, and only he changes a team
-      const why = stayPos(post.stay, date)
-        ? withoutLimit(() => guardUnavailable(s, date, pid, post.k, idx))
-        : guardUnavailable(s, date, pid, post.k, idx);
+      const why = brokenRule(lax, date, pid, post, idx);
       if (why) out.push({ date, key: post.k, pid, why });
     }
   }
   return out;
+}
+
+/**
+ * The rule the holder of a seat breaks, or null. `lax` is the state without the holiday rule. The limit of duties alone
+ * counts only while somebody else could take the seat (else the fill had no other choice).
+ * @decision Michael 7/12 (P-218 a): on a «Ίδια άτομα» seat the limit never counts (only he changes a team).
+ */
+function brokenRule(lax: AppState, date: ISODate, pid: number, post: Post, idx: Map<number, Set<ISODate>>) {
+  const why = guardUnavailable(lax, date, pid, post.k, idx);
+  if (!why) return null;
+  const hard = withoutLimit(() => guardUnavailable(lax, date, pid, post.k, idx));
+  if (hard) return why;
+  if (stayPos(post.stay, date)) return null;
+  const other = dutyPool(lax).some((p) => p.id !== pid && !guardUnavailable(lax, date, p.id, post.k, idx));
+  return other ? why : null;
 }

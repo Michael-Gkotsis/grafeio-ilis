@@ -159,7 +159,8 @@ src/renderer/    app/ (Root, Shell, routes, shortcuts, styles/index.css layer or
   puts an app service or a state list in with the look of an existing block, when the mapping has `show:'remove'` or `add`); the dialog
   is `renderer/features/list-map`; its IPC part is in `shared/ipc/tpl.ts`.
 - Seats that break a rule (sim findings P-160, P-167): `core/duty/ruleBreaks.ts` `ruleBreaks(s, days)` lists the filled soldier seats whose
-  person fails `guardUnavailable` now (hard rules only; not the warnings `noWeaponWarn`, `strictOnly`, `lastResort`, `statusWarn`; cadre seats
+  person fails `guardUnavailable` now (hard rules only; not the warnings `noWeaponWarn`, `strictOnly`, `lastResort`, `statusWarn`, not a recent holiday,
+  not the limit of duties when nobody else can take the seat; cadre seats
   are not judged). The command `refillBroken` (`core/commands/handlers/refillBroken.ts`) empties only the sent seats and fills them with
   `fillDay(..., only)`, one undo, never a past day. Screen: `renderer/pages/guard/model/{breaksView,useRuleBreaks}.ts` (texts, hook),
   `ui/BreaksDialog.tsx` + `ruleBreaks.css` (the list), the banner in `ui/GuardNote.tsx`; a full day with such seats is not «πλήρης» in the

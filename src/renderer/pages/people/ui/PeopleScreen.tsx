@@ -5,7 +5,7 @@
 //   markup, text nodes, keys and hook order.
 // Covering test: test/screens-main.test.ts, test/layout-fit.test.ts, test/ux-names.test.ts, test/notes.test.ts,
 //   test/people-page-view.test.ts.
-import { strengthOn } from '../../../../core/duty/indexes';
+import { rosterMatch } from '../../../../core/people/rosterLists';
 import { useNav, useStore } from '../../../shared/model';
 import { Tabs } from '../../../shared/ui';
 import { pickTab, shownTabs } from '../../../shared/lib/shown';
@@ -32,7 +32,8 @@ export function PeopleScreen() {
           value={tab}
           onChange={(v: string) => nav.set({ ptab: v === 'imer' || v === 'cal' ? v : undefined })}
           items={shownTabs(state.settings, 'people', [
-            { value: 'list', label: 'Λίστα (' + strengthOn(state, today).length + ')' },
+            // the rows the list shows under «Όλοι» (a man who arrives later is in it, marked «Έρχεται»)
+            { value: 'list', label: 'Λίστα (' + state.people.filter((p) => rosterMatch('all', p, [])).length + ')' },
             { value: 'imer', label: 'Ημερολόγιο κωλυομένων' },
             { value: 'cal', label: 'Ημερολόγιο μήνα' },
           ])}

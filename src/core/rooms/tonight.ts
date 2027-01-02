@@ -113,7 +113,7 @@ export function tonightCount(s: AppState, day: ISODate): Record<string, { in: nu
   const none: Record<string, { in: number; of: number }> = Object.fromEntries(
     (s.roomPlans ?? []).map((p) => [p.id, { in: 0, of: 0 }]),
   );
-  return [...roomIndex(s).bedOf].reduce((out, [who, bed]) => {
+  return [...roomIndex(s, { day, settings: s.settings }).bedOf].reduce((out, [who, bed]) => {
     const n = out[bed.plan.id];
     n.of++;
     if (at(who).in) n.in++;

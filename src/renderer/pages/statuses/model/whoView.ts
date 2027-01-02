@@ -14,7 +14,7 @@ import { awayNow } from '../../../../shared/rules';
 import { collator } from '../../../../shared/text';
 import { rkOn } from '../../../entities/person';
 import { RECENT_OUT_DAYS, moveItems } from '../../../widgets/moves-list';
-import { leftTxt } from '../../../widgets/status-lists';
+import { inStrength, leftTxt } from '../../../widgets/status-lists';
 
 /** Which people the page shows: the soldiers (the page as it always was), the cadre, or both. */
 export type StatusWho = 's' | 'c' | 'all';
@@ -85,7 +85,9 @@ function soldierItems(
       kind: statusLbl(s, lists),
       from: s.from,
       to: s.open ? FAR : s.to,
-      now: s.from <= today && awayNow(s, today, now),
+      // «Ιατρικά» and «Ποινές» count «now» as their tab does: only men in the strength today
+      now:
+        s.from <= today && awayNow(s, today, now) && (page === 'leave' || inStrength(state, pm, s.pid, today)),
     }));
 }
 

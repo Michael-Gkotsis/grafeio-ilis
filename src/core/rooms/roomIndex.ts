@@ -9,7 +9,7 @@
 import type { RoomItem, RoomPlan, WhoRef } from '../model/roomPlan';
 import type { AppState } from '../model/state';
 import { isBed, isLock } from './pieces';
-import { liveWho } from './valid';
+import { liveWho, type OnDay } from './valid';
 
 /** One place of a κάτοψη with the refs that count on it now (none on a broken or kept place). */
 export interface SlotAt {
@@ -33,8 +33,8 @@ type Who = Pick<AppState, 'roomPlans' | 'people' | 'cadreList'>;
 const NONE: RoomPlan[] = [];
 const cache = new WeakMap<RoomPlan[], { people: unknown; cadre: unknown; index: RoomIndex }>();
 
-function build(s: Who): RoomIndex {
-  const live = liveWho(s);
+function build(s: Who, on?: OnDay): RoomIndex {
+  const live = liveWho(s, on);
   const slots = (s.roomPlans ?? NONE).flatMap((plan) =>
     plan.items.flatMap((item) => {
       const bed = isBed(item.k);
@@ -57,8 +57,9 @@ function build(s: Who): RoomIndex {
   return { slots, bedOf, lockersOf };
 }
 
-/** The index of today's plans and people. The result is shared: do not change it. */
-export function roomIndex(s: Who): RoomIndex {
+/** The index of today's plans and people (shared: do not change it), or of the people of the day `on` (made each time). */
+export function roomIndex(s: Who, on?: OnDay): RoomIndex {
+  if (on) return build(s, on);
   const plans = s.roomPlans ?? NONE;
   const old = cache.get(plans);
   if (old && old.people === s.people && old.cadre === s.cadreList) return old.index;

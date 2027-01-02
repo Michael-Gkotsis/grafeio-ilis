@@ -181,7 +181,7 @@ export function ReturnsList({ date, limit, fixable, at, keep }: ReturnsListProps
           }}
         />
       )}
-      {fix && <BackFixDialog b={fix} date={date} onClose={() => setFix(null)} />}
+      {fix && <BackFixDialog b={fix} date={fix.exit ?? date} onClose={() => setFix(null)} />}
     </div>
   );
 }
